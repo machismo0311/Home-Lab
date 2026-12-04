@@ -46,7 +46,7 @@ one wrong hypothesis (a "pve2 NIC failure") was investigated and disproven.
 | 07-20 ~10:50 | A parallel Claude session briefly contended on the same NIC (MAC/priority/static edits) — corrupting results until the owner closed it. Diagnosis stabilized after. |
 | 07-20 ~11:xx | Static-IP probe from Ares (`.240`) proves the LAN is healthy: gateway `.1`, pve1 `.193`, pve3 `.201` all UP; **Pi-hole `.177` DOWN**. DHCP `no lease` reproduced live. |
 | 07-20 ~11:xx | Into pve1 LXC 103: Pi-hole **running**, `pihole-FTL` active, but `eth0` has **no IP** — its `net0` is `ip=dhcp` and it never got a lease. Root of the DNS-primary loss. **Pi-hole hardened: `net0` → static `192.168.10.177`** (its own reservation MAC), container rebooted, DNS restored. |
-| 07-20 ~12:xx | Router located by gateway MAC `bc:24:11:12:30:00`: **OPNsense VM 100 on pve2**. VM up and routing; DHCP service dead. |
+| 07-20 ~12:xx | Router located by gateway MAC `[MAC redacted]`: **OPNsense VM 100 on pve2**. VM up and routing; DHCP service dead. |
 | 07-20 ~12:xx | Via OPNsense API: **Kea `enabled=1` but crashes on start; 0 subnets, no interface. Legacy ISC `<dhcpd>` config fully intact** (LAN `.100–.199`, 4 reservations, all 7 VLANs, DNS `.177`+`.178`). ISC service stopped; API `start`/`restart` no-op while Kea enabled. |
 | 07-20 ~12:xx | **Kea disabled** via API. ISC still would not start (deprecated on 25.1.12, no shell to diagnose — SSH disabled on OPNsense). |
 | 07-20 ~12:xx | **Kea rebuilt to mirror ISC** via API: 7 subnets + pools + gateways + reservations. Owner approved the Kea-rebuild path over further ISC attempts. Kea comes up **running**. |

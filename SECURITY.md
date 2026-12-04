@@ -8,4 +8,10 @@ Email **Kyle@kylemason.org** with details and, where possible, steps to reproduc
 
 ## Scope
 
-These repositories document and support a personal home lab. Internal IP addresses and topology are intentionally published in some documents; those are not considered vulnerabilities. Reports of genuinely sensitive material (live credentials, private keys, tokens) are always welcome.
+These repositories document and support a personal home lab. Internal IP addresses, hostnames and network topology are published on purpose in many documents, and I do not consider them vulnerabilities. Some hardware notes also still list drive and board serial numbers.
+
+MAC addresses have been removed from the current tree, and the only MAC-shaped strings left are obviously fake test values. The current tree holds no live credentials, private keys or tokens. `release-gate/scripts/publication_mutations.py` contains a synthetic token-shaped string and a private-key header with no key material, both test fixtures for the release gate.
+
+Git history has not been rewritten, so earlier commits can still contain values that were later removed, including MAC addresses. The Dell factory-default iDRAC password, a public vendor default, appears in earlier history and in two documentation lines that name it.
+
+Reports of genuinely sensitive material (live credentials, private keys, tokens) are always welcome.

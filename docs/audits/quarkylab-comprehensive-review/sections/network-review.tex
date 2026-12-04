@@ -154,7 +154,7 @@ The most substantive finding from the live inspection concerns spanning tree. Th
 documentation asserted that the EX3400 was the RSTP root at bridge-priority 4096. That
 was \textbf{false}. The committed configuration contained \textbf{no
 \code{bridge-priority} statement at all}, leaving the core switch at the default 32768.
-The UniFi USW-24-250W (\code{b4:fb:e4:1b:ca:3c}) had therefore won the root election on
+The UniFi USW-24-250W (\code{[MAC redacted]}) had therefore won the root election on
 the lower MAC address, and the core reached it through \code{ge-0/0/46} at a root cost
 of 20000 over a 1 Gb link.
 
@@ -166,7 +166,7 @@ the central, dual-PSU core.
 \begin{callout}
 \textbf{Remediated during this review} (operator applied, reviewer verified, E-28).
 \code{set protocols rstp bridge-priority 4096} was committed. The switch is now genuinely
-root: Root ID and Bridge ID are both \code{4096.c0:42:d0:f9:ec:71}, and \code{ge-0/0/46}
+root: Root ID and Bridge ID are both \code{4096.[MAC redacted]}, and \code{ge-0/0/46}
 changed role from ROOT to DESG. Worth recording: the first attempt auto-reverted because
 a \code{commit confirmed} was never confirmed. The safety net behaved exactly as intended
 and the change only persisted once deliberately committed. Tracked as QL-R23 / QL-REC21.

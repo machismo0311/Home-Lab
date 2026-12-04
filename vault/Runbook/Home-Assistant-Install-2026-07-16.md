@@ -16,7 +16,7 @@ Home Assistant OS (HAOS) 18.1 installed as a full appliance VM on pve5. HAOS (no
 | Firmware | OVMF (UEFI), `pre-enrolled-keys=0` (HAOS is not Secure Boot signed - never enroll keys) |
 | CPU / RAM | 2 cores `cpu: host`, 4096 MB, `balloon: 0` (HAOS does not play well with ballooning) |
 | Disk | scsi0 on local-lvm (thin), imported 32G image resized to **64G**; `discard=on,ssd=1`; efidisk0 4M |
-| NIC | virtio on vmbr0 (VLAN 1), MAC **BC:24:11:27:B2:5C** |
+| NIC | virtio on vmbr0 (VLAN 1), MAC **[MAC redacted]** |
 | IP | **192.168.10.60** via OPNsense DHCP static mapping (added same day; first boot briefly held pool address .153) |
 | DNS | `homeassistant.netframe.local` → .60 on primary Pi-hole (nebula-sync mirrors to .178) |
 | URL | http://homeassistant.netframe.local:8123 |
@@ -56,7 +56,7 @@ HAOS updates itself from the UI (Settings → System → Updates); never reinsta
 ## Owner follow-ups
 
 1. ~~**Onboarding:** browse to http://homeassistant.netframe.local:8123 and create the owner account (first visit claims the instance - do it soon). File credentials in Vaultwarden.~~ **DONE (owner `kyle`).** Onboarding was completed some time after install (confirmed 2026-08-05: `GET /api/onboarding` returns 404 - the wizard views are torn down once onboarded). The password was never filed in Vaultwarden, so on 2026-08-05 it was recovered from the HAOS console (see **Owner-password recovery** below). **File the credential in Vaultwarden** and rotate off the temporary password.
-2. ~~DHCP static mapping~~ **DONE 2026-07-16:** MAC `BC:24:11:27:B2:5C` → `192.168.10.60` (Services → ISC DHCPv4 → LAN → static mappings). Verified by VM reboot picking up .60. Two gotchas found:
+2. ~~DHCP static mapping~~ **DONE 2026-07-16:** MAC `[MAC redacted]` → `192.168.10.60` (Services → ISC DHCPv4 → LAN → static mappings). Verified by VM reboot picking up .60. Two gotchas found:
    - **In-pool static maps are rejected**: the LAN pool is .100-.199 and the GUI refuses a mapping at .153 (the form silently redisplays with a validation error that is easy to miss). Use an address outside the pool; .60 was verified free first. (The .177/.178 Pi-hole mappings inside the pool predate this validation path.)
    - **`/api/core/backup/download/this` served a stale config**: even after the mapping was live (VM re-leased .60), the endpoint kept returning the 2026-07-13 revision without it. The nightly `opnsense-config-backup` uses this same endpoint - verify the next nightly backup contains the mapping (tracked).
 3. **Add-ons when wanted:** Mosquitto broker (MQTT), ESPHome, Zigbee2MQTT / Z-Wave JS as hardware arrives. All via Settings → Add-ons.
