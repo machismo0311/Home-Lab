@@ -42,7 +42,7 @@ look identical from ping/ARP/WoL; only the switch knows the difference.
 
 ## Node -> MAC -> switch port map (collected 2026-07-16)
 
-MAC addresses are not published in this repository. Read a node's MAC from the private records, or from the node itself with `ip link`, before using the Wake-on-LAN steps below.
+MAC addresses are not published in the current version of this repository. Read a node's MAC from the private records, or from the node itself with `ip link`, before using the Wake-on-LAN steps below.
 
 | Node | Primary NIC MAC (VLAN 1) | Switch port | OOB |
 |---|---|---|---|

@@ -23,7 +23,7 @@ Roles: Operator = Kyle at the pve5 root shell. Approver = Kyle. Advisor = the as
 
 **Purpose.** Replace the expired TLS leaf for `https://registry.netframe.local` using the recorded bounded procedure, because the renewal CronJob cannot recover from an expired certificate.
 
-**Scope.** The private OCI registry on RKE2, MetalLB <registry-vip>:443, namespace `registry`: `secret/registry-tls`, `deployment/registry`, a temporary Job `registry-cert-reissue`. Signing on pve2 with the existing NetFRAME step-ca. Run host: Ares (<admin-workstation>). The repo README for this system is `scripts/rke2/registry/README.md`; this record does not change it.
+**Scope.** The private OCI registry on RKE2, MetalLB `<registry-vip>:443`, namespace `registry`: `secret/registry-tls`, `deployment/registry`, a temporary Job `registry-cert-reissue`. Signing on pve2 with the existing NetFRAME step-ca. Run host: Ares (`<admin-workstation>`). The repo README for this system is `scripts/rke2/registry/README.md`; this record does not change it.
 
 **Why this procedure.** `registry-cert-renew` uses `step ca renew`, which authenticates with the current certificate over mTLS. When that certificate expires, step-ca answers HTTP 401 and the CronJob is stuck until a certificate is re-issued out of band (README lines 60 to 64). Forcing the CronJob would only repeat the 401.
 
@@ -40,7 +40,7 @@ Roles: Operator = Kyle at the pve5 root shell. Approver = Kyle. Advisor = the as
 - 15:55:10: the Approver approved running `reissue-expired-cert.sh` for the registry cert from Ares.
 - 15:58:13: preflight from pve5 to Ares passed: host, kubeconfig, both file hashes, Ares to pve2.
 - 15:58:48 to 15:59:15: the script ran on Ares (about 27 s). A new leaf, serial `9BAA63EBD0FB214F96EE17E3771E3CA4`, valid 2026-12-01 15:57:52 to 2026-12-02 15:58:52, was signed, checked, injected into `secret/registry-tls`, and the registry Deployment was restarted once.
-- Acceptance reads in the script passed: Secret contents, the certificate served on <registry-vip>:443, and `http=200 ssl_verify_result=0`. The Job was deleted.
+- Acceptance reads in the script passed: Secret contents, the certificate served on `<registry-vip>:443`, and `http=200 ssl_verify_result=0`. The Job was deleted.
 - Not verified: that the `registry-cert-renew` CronJob renews on its own, and the Alertmanager or Prometheus state of `RegistryCertExpiringSoon` (section 13).
 
 ## 4. Approvals: who approved what
@@ -67,7 +67,7 @@ Notes:
 
 Leaf before: notBefore 2026-11-27 18:59:08 [23:59:08 GMT], notAfter 2026-11-28 19:00:08 [2026-11-29 00:00:08 GMT], expired.
 
-Leaf after: serial `9BAA63EBD0FB214F96EE17E3771E3CA4`; issuer O = NetFRAME Internal CA, CN = NetFRAME Internal CA Intermediate CA; notBefore 2026-12-01 15:57:52 [20:57:52 GMT]; notAfter 2026-12-02 15:58:52 [20:58:52 GMT]; SAN DNS:registry.netframe.local and IP Address:<registry-vip>; chain length 2. Same CA, provisioner, host name, SANs and CA-default lifetime (24 h 1 m).
+Leaf after: serial `9BAA63EBD0FB214F96EE17E3771E3CA4`; issuer O = NetFRAME Internal CA, CN = NetFRAME Internal CA Intermediate CA; notBefore 2026-12-01 15:57:52 [20:57:52 GMT]; notAfter 2026-12-02 15:58:52 [20:58:52 GMT]; SAN DNS:registry.netframe.local and IP Address:`<registry-vip>`; chain length 2. Same CA, provisioner, host name, SANs and CA-default lifetime (24 h 1 m).
 
 The times printed in steps 5, 8 and 9 are certificate dates, not run times. Per-step wall-clock times other than step 0 (15:58:48) and DONE (15:59:15) are not in records, so the rows above give the span between them.
 
@@ -88,7 +88,7 @@ Source: PASTE R1, R4 and R5, from the Operator's pve5 root shell. A historical r
 | 6 | Inject the chain into the pod (atomic) | injected |
 | 7 | Job installs the Secret and rolls the registry | CERT_ACCEPTED; `secret/registry-tls configured`; `deployment.apps/registry restarted`; rollout finished |
 | 8 | Acceptance: Secret contents | same serial and dates; keys `tls.crt tls.key`; type `kubernetes.io/tls`; resourceVersion 70171077 |
-| 9 | Acceptance: certificate served on <registry-vip>:443 | same serial, dates and SANs |
+| 9 | Acceptance: certificate served on `<registry-vip>:443` | same serial, dates and SANs |
 | 10 | Acceptance: trust-validating client | `http=200 ssl_verify_result=0` |
 | 11 | Cleanup | Job deleted; CronJob `registry-cert-renew` `0 */8 * * *`, SUSPEND False, ACTIVE 0, LAST SCHEDULE 4h59m, AGE 142d |
 
@@ -151,7 +151,7 @@ No rollback preparation or rollback execution is recorded (not in records).
 | Preflight | 15:58:13 | `ares`, `kube_rc=0`, hashes equal recorded, `pve2` |
 | Chain check before injection | step 5 | public key matches the CSR; chain verify OK |
 | Secret contents | step 8 | serial `9BAA63EB...3E3CA4`, dates and SANs as expected |
-| Certificate served on <registry-vip>:443 | step 9 | same serial, dates and SANs |
+| Certificate served on `<registry-vip>:443` | step 9 | same serial, dates and SANs |
 | Trust-validating client | step 10 | `http=200 ssl_verify_result=0` |
 | Cleanup | step 11 | Job deleted; CronJob present, SUSPEND False |
 | RESOLVED mail for `RegistryCertExpiringSoon` | received 15:59:13 | Found later by the Recorder (19:31 mailbox subject list). It is mail only: Alertmanager and Prometheus were not queried, so the alert is not shown as cleared. |
