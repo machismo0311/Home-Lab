@@ -30,6 +30,8 @@ secret value.
   backlog (Phase 4), not as a secret-exposure.
 
 ## Bottom line
-No `BEGIN … PRIVATE KEY`, no live API keys, tokens, or password literals in any commit on any
+Result at commit 65f3681 (July 2026): No `BEGIN … PRIVATE KEY`, no live API keys, tokens, or password literals in any commit on any
 branch. The repo is safe to keep public from a secrets standpoint. **No history rewrite or key
 rotation is indicated.**
+
+**Addendum, 2026-12-04:** The current tree on main holds no live credentials, private keys or tokens. It does contain two synthetic test fixtures in `release-gate/scripts/publication_mutations.py`, a token-shaped string and a private-key header with no key material, which exist to prove the release gate rejects such content. Git history has not been rewritten, so earlier commits can still contain values later removed from the current files, including MAC addresses. The Dell factory-default iDRAC password (a public vendor default, not a secret I chose) appears in earlier history and in two documentation lines that name it.

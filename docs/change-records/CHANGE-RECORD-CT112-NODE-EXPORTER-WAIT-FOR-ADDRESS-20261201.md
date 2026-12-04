@@ -22,7 +22,7 @@ Roles: Operator = Kyle at the pve5 root shell. Approver = Kyle. Advisor = the as
 
 **Purpose.** (1) Restore the failed `prometheus-node-exporter` on CT 112 so Prometheus can scrape it again. (2) Prevent the same failure on the next start or boot of the guest.
 
-**System.** CT 112 on pve5, hostname `minecraft`, 192.168.10.63/24 on eth0, onboot 1. Unprivileged LXC, Debian 13. `minecraft.service` runs as user and group `minecraft` on TCP 25565. `prometheus-node-exporter` (Debian 1.9.0 package) listens on 192.168.10.63:9100 only. The CT firewall admits 9100 only from 192.168.10.61 (Prometheus, CT 210 on Jarvis, Prometheus job `minecraft-node`). The Minecraft backup metrics are textfiles served by this exporter, so two alerts depend on it.
+**System.** CT 112 on pve5, hostname `minecraft`, `<ct112-address>/24` on eth0, onboot 1. Unprivileged LXC, Debian 13. `minecraft.service` runs as user and group `minecraft` on TCP 25565. `prometheus-node-exporter` (Debian 1.9.0 package) listens on `<ct112-address>:9100` only. The CT firewall admits 9100 only from `<prometheus-address>` (Prometheus, CT 210 on Jarvis, Prometheus job `minecraft-node`). The Minecraft backup metrics are textfiles served by this exporter, so two alerts depend on it.
 
 **Out of bounds and untouched.** `minecraft.service`; `minecraft-world-backup` and its evidence file `/usr/local/bin/minecraft-world-backup.pre-ct112-logrotate-r2` (CL 284 says keep); the `node_exporter` alias (a unit by that name was inactive and was not started); the exporter's own start command and its `/etc/default` file; the listen address; the CT firewall; Prometheus.
 
@@ -34,7 +34,7 @@ Roles: Operator = Kyle at the pve5 root shell. Approver = Kyle. Advisor = the as
 ## 3. Summary
 
 - 2026-11-30 16:51:44 [21:51:44 UTC]: the exporter failed to bind and systemd used up its restart limit within that same second (NRestarts=5, read later at 08:21 on 2026-12-01). The unit stayed `failed` until 2026-12-01.
-- 11:54:10: the Approver approved starting the exporter. The Operator ran the start line; its paste was received at 11:54:38, and the exporter journal shows it listening at 11:54:27 [16:54:27 UTC]. By 11:55:05 it was active and listening on 192.168.10.63:9100. Alert mail: `MinecraftMetricsUnknown` RESOLVED 11:55:31, `InstanceDown` RESOLVED 11:57:41.
+- 11:54:10: the Approver approved starting the exporter. The Operator ran the start line; its paste was received at 11:54:38, and the exporter journal shows it listening at 11:54:27 [16:54:27 UTC]. By 11:55:05 it was active and listening on `<ct112-address>:9100`. Alert mail: `MinecraftMetricsUnknown` RESOLVED 11:55:31, `InstanceDown` RESOLVED 11:57:41.
 - 16:52:28: the Approver approved adding the wait-for-address unit. About 16:59 (paste received 16:59:29): a new drop-in was written, systemd reloaded, with no restart. The file did not exist before.
 - The drop-in only takes effect on the next start or boot. No reboot or restart test was done, by design. The boot race is NOT proven fixed.
 
@@ -58,11 +58,11 @@ Notes:
 | 11:54 (start line pasted 11:54:38) | CT 112, `prometheus-node-exporter` | One `systemctl start`. Unit went `failed` to `active` | Restore the scrape; both alerts depend on this exporter |
 | About 16:59 (paste received 16:59:29) | CT 112, `/etc/systemd/system/prometheus-node-exporter.service.d/wait-for-address.conf` | New file (written only if absent), mode 644; `systemctl daemon-reload`; no restart | Stop the exporter binding before eth0 has its address |
 
-**Cause of the failure.** The exporter is configured to bind the specific address 192.168.10.63:9100 and started before eth0 had that address. systemd used up its restart limit within the same second and left the unit failed (PASTE C3, C5). Low PID 129 is consistent with an early boot start. Why CT 112 started or restarted at about 16:51 on 2026-11-30: not in records. The mail shows a wider lab event at about 16:58 that day; it is not linked here as fact.
+**Cause of the failure.** The exporter is configured to bind the specific address `<ct112-address>:9100` and started before eth0 had that address. systemd used up its restart limit within the same second and left the unit failed (PASTE C3, C5). Low PID 129 is consistent with an early boot start. Why CT 112 started or restarted at about 16:51 on 2026-11-30: not in records. The mail shows a wider lab event at about 16:58 that day; it is not linked here as fact.
 
-**Journal evidence (PASTE C5, all at 2026-11-30 21:51:44 UTC, 16:51:44 EST).** Restart counter 4, exporter PID 129 starts, error `listen tcp 192.168.10.63:9100: bind: cannot assign requested address`, main process exited, restart counter 5, "Start request repeated too quickly", "Failed to start prometheus-node-exporter.service". Unit state read 08:21 EST on 2026-12-01 (PASTE C3): Result=exit-code, NRestarts=5, ExecMainStatus=1, ActiveState=failed, SubState=failed, UnitFileState=enabled.
+**Journal evidence (PASTE C5, all at 2026-11-30 21:51:44 UTC, 16:51:44 EST).** Restart counter 4, exporter PID 129 starts, error `listen tcp <ct112-address>:9100: bind: cannot assign requested address`, main process exited, restart counter 5, "Start request repeated too quickly", "Failed to start prometheus-node-exporter.service". Unit state read 08:21 EST on 2026-12-01 (PASTE C3): Result=exit-code, NRestarts=5, ExecMainStatus=1, ActiveState=failed, SubState=failed, UnitFileState=enabled.
 
-**What the drop-in does.** One `ExecStartPre` in a `[Service]` section: `/usr/bin/timeout 60` around a shell loop that polls the guest's IPv4 addresses until 192.168.10.63 appears, sleeping 0.2 s between tries. If the address never appears within 60 s, `timeout` ends the pre-step with a failure and the start fails visibly instead of binding early. It does not change the unit's own start command, the listen address, the firewall or the game. The full file body is deliberately not reproduced in this public record; the path and sha256 identify it (section 11).
+**What the drop-in does.** One `ExecStartPre` in a `[Service]` section: `/usr/bin/timeout 60` around a shell loop that polls the guest's IPv4 addresses until `<ct112-address>` appears, sleeping 0.2 s between tries. If the address never appears within 60 s, `timeout` ends the pre-step with a failure and the start fails visibly instead of binding early. It does not change the unit's own start command, the listen address, the firewall or the game. The full file body is deliberately not reproduced in this public record; the path and sha256 identify it (section 11).
 
 **Why ordering on `network-online.target` is not the fix.** A NetFRAME internal record (`2026-09-27-startup-race-hardening.md`, CT109 Alertmanager, same defect class) measured that `network-online.target` was static and inactive in that container, so an `After=` line alone does nothing, and fixed it with a pre-start step that waits for the exact address with a bounded timeout. That measurement was made on CT109, not on CT 112. For CT 112 it is an inference from the same container type: UNVERIFIED on CT 112.
 
@@ -72,11 +72,11 @@ Source: PASTE C2, C3, C5, C6 to C8, C11 and C12, from the Operator's pve5 root s
 
 | Step | Action | Result as pasted |
 |---|---|---|
-| Read | Guest address, unit states, listening ports (07:53:46) | eth0 192.168.10.63/24; `minecraft` active; `node_exporter` inactive; `prometheus-node-exporter` failed; listening 25 (local), 22, 25565; nothing on 9100 |
+| Read | Guest address, unit states, listening ports (07:53:46) | eth0 `<ct112-address>/24`; `minecraft` active; `node_exporter` inactive; `prometheus-node-exporter` failed; listening 25 (local), 22, 25565; nothing on 9100 |
 | Read | Unit result fields (08:21:30) | As in section 5 |
 | Read | Journal of the failure window (11:52:52) | As in section 5 |
 | 1 | Start the exporter (paste received 11:54:38) | `active`; the immediate 9100 grep printed nothing because it ran before the listener was up |
-| 1 check | Postcheck (11:55:05) | `active`; LISTEN 192.168.10.63:9100; journal 11:54:27 EST [16:54:27 UTC], PID 3075, collectors filesystem, meminfo, systemd, textfile; "Listening on" address 192.168.10.63:9100; "TLS is disabled."; game still on `*:25565` |
+| 1 check | Postcheck (11:55:05) | `active`; LISTEN `<ct112-address>:9100`; journal 11:54:27 EST [16:54:27 UTC], PID 3075, collectors filesystem, meminfo, systemd, textfile; "Listening on" address `<ct112-address>:9100`; "TLS is disabled."; game still on `*:25565` |
 | 2 | Write the drop-in, daemon-reload, no restart (about 16:59) | `wrote`; sha256 equals the expected value; ExecStartPre property shows `/usr/bin/timeout`; ActiveState active; SubState running |
 
 ### 6.1 Record: exact lines run on 2026-12-01 (historical, not a reusable script)
@@ -133,7 +133,7 @@ None needed or taken. Step 1 changed only runtime state. Step 2 created a new fi
 
 ## 7. Blast radius
 
-- **Step 1:** one start of one unit in one CT. `minecraft.service` was not touched and was still listening on `*:25565` afterwards. The listener was restored (LISTEN 192.168.10.63:9100) and both alerts sent RESOLVED mail; that scraping resumed is inferred from those mails, since Prometheus was not queried.
+- **Step 1:** one start of one unit in one CT. `minecraft.service` was not touched and was still listening on `*:25565` afterwards. The listener was restored (LISTEN `<ct112-address>:9100`) and both alerts sent RESOLVED mail; that scraping resumed is inferred from those mails, since Prometheus was not queried.
 - **Step 2:** one unit in one CT. The apply caused no restart, so no scrape gap is expected (inferred, Prometheus was not queried): the unit stayed active and running and 9100 stayed up.
 - **On a future start or boot:** the exporter can start up to 60 s later than before. If the address is missing for more than 60 s, the exporter fails. That is the same visible end state as 2026-11-30, but after a bounded wait instead of within one second.
 - The game, backups, the firewall and Prometheus are unaffected. No QuarkyLab impact.
@@ -151,8 +151,8 @@ Both need the Approver's own-words yes. Neither was run.
 |---|---|---|
 | Failed state before | 08:21:30 | failed, NRestarts=5, enabled |
 | Unit active after start | pastes received 11:54:38 and 11:55:05 | active |
-| Listener | 11:55:05 | LISTEN 192.168.10.63:9100 |
-| Journal after start | 11:54:27 [16:54:27 UTC] | PID 3075, "Listening on" 192.168.10.63:9100, "TLS is disabled." |
+| Listener | 11:55:05 | LISTEN `<ct112-address>:9100` |
+| Journal after start | 11:54:27 [16:54:27 UTC] | PID 3075, "Listening on" `<ct112-address>:9100`, "TLS is disabled." |
 | Game | 11:55:05 | `*:25565` still listening |
 | `MinecraftMetricsUnknown` RESOLVED mail | 11:55:31 | Received (mail only) |
 | `InstanceDown` RESOLVED mail | 11:57:41 | Received (mail only; Alertmanager and Prometheus were not queried) |
@@ -169,7 +169,7 @@ Both need the Approver's own-words yes. Neither was run.
 | 2026-11-30 17:05:34 | First `MinecraftMetricsUnknown` FIRING mail in the read window | MAIL |
 | 2026-11-30 18:02:28 to 2026-12-01 11:22:27 | `InstanceDown` FIRING mails, hourly | MAIL |
 | 2026-12-01 07:52:43 | CT 112 running, onboot 1 | PASTE C1 |
-| 07:53:46 | eth0 has 192.168.10.63/24; exporter failed; nothing on 9100 | PASTE C2 |
+| 07:53:46 | eth0 has `<ct112-address>/24`; exporter failed; nothing on 9100 | PASTE C2 |
 | 08:21:30 | Unit result fields read | PASTE C3 |
 | 08:22 and 08:32 | Journal reads came back blank (host-side pipe) | PASTE C4 note |
 | 11:51:42 | journald active; 328 lines for the unit | PASTE C4 |
@@ -203,7 +203,7 @@ Input file hashes for the text files in the `in` folder: not computed for this d
 
 ## 12. Operating posture after the change
 
-- `prometheus-node-exporter` active and running since 11:54:27 (PID 3075), listening on 192.168.10.63:9100, TLS disabled. Both alerts have RESOLVED mails (11:55:31 and 11:57:41); the Alertmanager state itself was not queried.
+- `prometheus-node-exporter` active and running since 11:54:27 (PID 3075), listening on `<ct112-address>:9100`, TLS disabled. Both alerts have RESOLVED mails (11:55:31 and 11:57:41); the Alertmanager state itself was not queried.
 - The drop-in is present and loaded. It runs only on the next start or boot of the unit.
 - The boot race is NOT proven fixed. Until a planned restart or boot is observed, the fix is unproven.
 - `minecraft.service` was up when observed (07:53 and 11:55). Continuous game uptime through the night is not measured.
@@ -213,7 +213,7 @@ Input file hashes for the text files in the `in` folder: not computed for this d
 
 Each needs the Approver's own-words yes where it changes or restarts anything.
 
-1. **P1** Verify on the next planned CT 112 restart or boot (none scheduled; no reboot is approved): unit active, LISTEN 192.168.10.63:9100, journal shows no bind error, and the unit's journal shows the pre-start step finished. Until then the fix is unproven.
+1. **P1** Verify on the next planned CT 112 restart or boot (none scheduled; no reboot is approved): unit active, LISTEN `<ct112-address>:9100`, journal shows no bind error, and the unit's journal shows the pre-start step finished. Until then the fix is unproven.
 2. **P2** Read-only, any time: `systemctl show prometheus-node-exporter -p DropInPaths --no-pager` (with `--no-pager` so the pager does not truncate) to show the full `DropInPaths` value.
 3. **P3** Consider StartLimit and RestartSec tuning as in the CT109 record (proposal only, not done).
 4. **P4** netframe-enterprise-assessment PR 46 (OPEN, last updated 2026-10-09) documents the CT 112 exporter deployment (/etc/default file, listen address, firewall rule, minecraft-node job, rollback step B "stop and disable prometheus-node-exporter"). It has no drop-in (grep counts 0). After this change PR 46's description of the deployed exporter is incomplete and its rollback does not mention the drop-in. PR 45 (CT 112 build record) does not cover the exporter and is not made stale by this change. PR 45 and PR 46 were not edited; P4 is an open follow-up for Kyle.

@@ -7,7 +7,7 @@
   or hard crash. Cluster stayed quorate (6/7).
 - **Root-cause suspicion (unconfirmed):** power/UPS fault at pve3's position. pve3 is
   the NUT host (Tripp Lite USB + Middle Atlantic SNMP), and Wake-on-LAN to its MAC
-  `c8:d9:d2:17:5c:d0` got no response - a NIC with standby power would normally wake,
+  got no response - a NIC with standby power would normally wake,
   so the box likely has no AC at all. Physical check needed: UPS state, outlet, PSU.
 - **Why no alert fired:** Grafana (the alerting stack) lived on pve3. Known
   monitoring-on-the-monitored SPOF; see also the tracked follow-up - the netframe

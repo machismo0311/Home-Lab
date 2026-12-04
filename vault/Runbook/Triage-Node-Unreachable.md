@@ -42,15 +42,17 @@ look identical from ping/ARP/WoL; only the switch knows the difference.
 
 ## Node -> MAC -> switch port map (collected 2026-07-16)
 
+MAC addresses are not published in this runbook. Read a node's MAC from the private records, or from the node itself with `ip link`, before using the Wake-on-LAN steps below.
+
 | Node | Primary NIC MAC (VLAN 1) | Switch port | OOB |
 |---|---|---|---|
-| pve2 | b4:96:91:90:85:d4 | EX3400 (find via MAC table) | none |
-| pve3 | c8:d9:d2:17:5c:d0 | EX3400 (find via MAC table) | none |
-| pve4 | 10:62:e5:18:95:d7 | EX3400 (find via MAC table) | none |
-| pve5 | ac:e2:d3:0e:50:4e | EX3400 (find via MAC table) | none |
-| QuarkyLab | b0:83:fe:e5:ca:bc | ge-0/0/24 (trunk) | iDRAC 192.168.20.20 |
-| Jarvis | 18:66:da:9e:ef:14 | ge-0/0/22 (native VLAN 1) | iDRAC 192.168.20.21 |
-| Randy | f4:52:14:94:94:31 | xe-0/2/0 (trunk) | IPMI 192.168.20.22 |
+| pve2 | held in the private records | EX3400 (find via MAC table) | none |
+| pve3 | held in the private records | EX3400 (find via MAC table) | none |
+| pve4 | held in the private records | EX3400 (find via MAC table) | none |
+| pve5 | held in the private records | EX3400 (find via MAC table) | none |
+| QuarkyLab | held in the private records | ge-0/0/24 (trunk) | iDRAC 192.168.20.20 |
+| Jarvis | held in the private records | ge-0/0/22 (native VLAN 1) | iDRAC 192.168.20.21 |
+| Randy | held in the private records | xe-0/2/0 (trunk) | IPMI 192.168.20.22 |
 
 Fill in the EliteDesk ports the next time each is confirmed on the switch
 (`show ethernet-switching table | match <mac>` while the node is healthy) and

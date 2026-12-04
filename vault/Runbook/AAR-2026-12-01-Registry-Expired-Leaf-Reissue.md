@@ -10,7 +10,7 @@ Roles: Operator = Kyle at the pve5 root shell. Approver = Kyle. Advisor = the as
 
 ## Summary
 
-The private OCI registry at `https://registry.netframe.local` (MetalLB 192.168.10.72:443, TLS leaf from the NetFRAME step-ca) was serving a leaf that had expired on 2026-11-28 at 19:00:08. On 2026-12-01 the Operator confirmed the expiry with a read-only date read at 15:51:47, the Approver approved the recorded bounded reissue at 15:55:10, and the Operator ran `reissue-expired-cert.sh` on Ares at 15:58:48. The script reported DONE at 15:59:15. The new leaf is in `secret/registry-tls` and is the one served on 192.168.10.72:443, and a trust-validating client got `http=200 ssl_verify_result=0`. The reissue worked. It is not yet shown that the `registry-cert-renew` CronJob renews by itself. The new leaf expires 2026-12-02 15:58:52 [20:58:52 GMT].
+The private OCI registry at `https://registry.netframe.local` (MetalLB `<registry-vip>:443`, TLS leaf from the NetFRAME step-ca) was serving a leaf that had expired on 2026-11-28 at 19:00:08. On 2026-12-01 the Operator confirmed the expiry with a read-only date read at 15:51:47, the Approver approved the recorded bounded reissue at 15:55:10, and the Operator ran `reissue-expired-cert.sh` on Ares at 15:58:48. The script reported DONE at 15:59:15. The new leaf is in `secret/registry-tls` and is the one served on `<registry-vip>:443`, and a trust-validating client got `http=200 ssl_verify_result=0`. The reissue worked. It is not yet shown that the `registry-cert-renew` CronJob renews by itself. The new leaf expires 2026-12-02 15:58:52 [20:58:52 GMT].
 
 This AAR does not change `scripts/rke2/registry/README.md`. That file already documents the 401 latch and the bounded procedure (lines 60 to 94 on main@3db11c3f). It is cited, not rewritten.
 
@@ -60,7 +60,7 @@ This AAR does not change `scripts/rke2/registry/README.md`. That file already do
 - The Ares hop used password auth and `StrictHostKeyChecking=yes`. No host key prompt appeared, so no new host key was accepted.
 - The private key was generated inside the cluster and landed only in `secret/registry-tls`. Only the CSR (out) and signed chain (in) crossed the boundary. Signing used the existing JWK provisioner and the existing password file by path, so the password was never read, printed or transmitted.
 - The chain was checked against the CSR public key and the root CA before injection ("public key matches the in-cluster CSR: OK", chain verify OK).
-- Acceptance reads passed: Secret serial and dates (step 8), the certificate actually served on 192.168.10.72:443 with the same serial 9BAA63EBD0FB214F96EE17E3771E3CA4 (step 9), and `http=200 ssl_verify_result=0` (step 10).
+- Acceptance reads passed: Secret serial and dates (step 8), the certificate actually served on `<registry-vip>:443` with the same serial 9BAA63EBD0FB214F96EE17E3771E3CA4 (step 9), and `http=200 ssl_verify_result=0` (step 10).
 - The reissue Job was deleted, and the CronJob was left unsuspended with the schedule unchanged.
 - Scope stayed small: no rerun after DONE, and no change to the CA, provisioner, root or intermediate.
 
