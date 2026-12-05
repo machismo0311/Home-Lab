@@ -129,9 +129,9 @@ is a credible way to cause a self-inflicted outage.
 \subsection{Remote Access and Reverse Proxy}
 
 Headscale (self-hosted, LXC 105 on pve5, v0.29.1) is the internal admin mesh only, with
-nine nodes; students and researchers do not use it. Student and researcher ingress is a
-Cloudflare Tunnel (\code{quarkylab.kylemason.org}) with no inbound ports and the server
-IP hidden. Public web services are fronted by Nginx Proxy Manager (LXC 101, admin
+nine nodes; students and researchers do not use it. Student and researcher ingress is an
+outbound Cloudflare Tunnel to the QuarkyLab SSH endpoint, with no inbound ports and the server
+IP hidden; the endpoint is reachable from the Internet and gated by SSH keys only (Cloudflare Access is planned, LKN-007). Public web services are fronted by Nginx Proxy Manager (LXC 101, admin
 \code{:81} firewalled to Ares only, F-05):
 
 \begin{tabularx}{\linewidth}{@{}p{4.3cm} p{4.2cm} X@{}}

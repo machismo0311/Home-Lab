@@ -37,7 +37,7 @@ Never send the private key (`id_ed25519`, the one **without** `.pub`). You'll ge
 Add to `~/.ssh/config`:
 ```
 Host quarkylab
-    HostName quarkylab.kylemason.org
+    HostName HOSTNAME-FROM-YOUR-ADMIN
     User researcherNN
     ProxyCommand cloudflared access ssh --hostname %h
     IdentityFile ~/.ssh/id_ed25519
@@ -57,7 +57,7 @@ You land in a normal shell on your home (`/workspace/researchers/researcherNN`).
 | Symptom | Fix |
 |---|---|
 | `cloudflared: command not found` | Install it (step 2) and ensure it's on `$PATH`. |
-| Connection hangs / won't start | Confirm the `~/.ssh/config` block from step 3 is present; retry. Check `quarkylab.kylemason.org` resolves. |
+| Connection hangs / won't start | Confirm the `~/.ssh/config` block from step 3 is present; retry. Check that the hostname your admin gave you resolves. |
 | `Permission denied (publickey)` | Wrong username, or your pubkey isn't on the account yet - confirm `researcherNN` and that Kyle ran `add-cluster-key.sh`. Passwords are disabled; key-only. |
 | *(If Access is later enabled)* browser sign-in denied | Your email isn't in the Access policy - ask Kyle to add it. |
 

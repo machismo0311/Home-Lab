@@ -3,17 +3,17 @@
 **Tags:** #runbook #quarkylab #cloudflare #ssh #zerotrust #remote-access
 **Related:** [[Runbook/QuarkyLab-Researcher-Access]] · [[Runbook/QuarkyLab-Account-Onboarding]] · [[Runbook/QuarkyLab-Student-Quickstart]]
 
-> **STATUS (2026-07-06): tunnel LIVE, Access DEFERRED.** The Cloudflare Tunnel was created via the **API** (not the dashboard wizard below) and verified end-to-end - SSH through `quarkylab.kylemason.org` works. **Cloudflare Access is NOT yet enabled**: it needs the Zero-Trust signup (team name + payment method), a manual dashboard/card step. Until then the SSH endpoint is reachable through the tunnel and **gated by SSH keys only**. Deployed:
-> - Tunnel `quarkylab` = `4c0c0c4a-8057-46f5-8e48-41493c973bd7` (remotely-managed, `config_src: cloudflare`); account `d0c8b3040ccfe3c7ddfb481e5f3baa9c`; zone `33fa4b4b8f7829f58de2f6e303073538`.
-> - Ingress `quarkylab.kylemason.org` → `ssh://localhost:22`; proxied DNS CNAME → `<tid>.cfargotunnel.com`.
+> **STATUS (2026-07-06): tunnel LIVE, Access DEFERRED.** The Cloudflare Tunnel was created via the **API** (not the dashboard wizard below) and verified end-to-end: SSH through the QuarkyLab SSH endpoint works. **Cloudflare Access is NOT yet enabled**: it needs the Zero-Trust signup (team name + payment method), a manual dashboard/card step. Until then the SSH endpoint is reachable through the tunnel and **gated by SSH keys only**. As of 2026-12-05 there are two Internet-reachable services: a single inbound forward (WAN 443 to NPM) that publishes the VPN control plane, and this outbound tunnel (identity gate planned, LKN-007). Deployed:
+> - Tunnel `quarkylab` (remotely-managed, `config_src: cloudflare`); the tunnel, account and zone identifiers are held in the private records.
+> - Ingress from the SSH hostname to `ssh://localhost:22`; proxied DNS CNAME to the tunnel.
 > - QuarkyLab: `cloudflared` 2026.6.1, systemd `cloudflared` enabled+active (connector token lives in the service config).
-> - **To add Access later:** finish Zero-Trust signup, then create the self-hosted Access app for `quarkylab.kylemason.org` (§3) + email policy - scriptable via API. §1–2 below are the original dashboard walkthrough, superseded by the API method actually used.
+> - **To add Access later:** finish Zero-Trust signup, then create the self-hosted Access app for the SSH hostname (section 3) + email policy, scriptable via API. Sections 1 and 2 below are the original dashboard walkthrough, superseded by the API method actually used.
 
-Gives **remote students and researchers** (all off-site, nationwide) SSH into QuarkyLab with **nothing of ours exposed** - `cloudflared` on QuarkyLab dials *outward* to Cloudflare; no inbound ports, no OPNsense forward, no listening server on our public IP. Access is gated by **Cloudflare Access** (Zero Trust free tier = **50 users**, no per-seat billing) and then by each account's **SSH key** on QuarkyLab. This replaces the Headscale VPN-join path for external users (Headscale stays our *internal* admin mesh only).
+Gives **remote students and researchers** (all off-site, nationwide) SSH into QuarkyLab over an **outbound tunnel**: `cloudflared` on QuarkyLab dials *outward* to Cloudflare; no inbound ports, no OPNsense forward, no listening server on our public IP. The planned gate is **Cloudflare Access** (Zero Trust free tier = **50 users**, no per-seat billing), ahead of each account's **SSH key** on QuarkyLab; today the gate is SSH keys only. This replaces the Headscale VPN-join path for external users (Headscale stays our *internal* admin mesh only).
 
-**Why not Headscale/Tailscale here:** self-hosted Headscale can't be reached off-LAN without exposing it (vetoed); Tailscale's free tier caps at 6 users (the reason we left it). Cloudflare Access covers 50 users free and exposes nothing of ours.
+**Why not Headscale/Tailscale here:** self-hosted Headscale can't be reached off-LAN without exposing it (ruled out when this runbook was written); Tailscale's free tier caps at 6 users (the reason we left it). Cloudflare Access covers 50 users free.
 
-**What *is* public:** one hostname (`quarkylab.kylemason.org`) resolves to Cloudflare's edge. There is **no origin server behind it on the internet** - every request is challenged by Access at Cloudflare's edge and only reaches QuarkyLab through the authenticated outbound tunnel. SSH stays end-to-end encrypted (SSH's own crypto) inside the tunnel.
+**What *is* public:** one hostname (the QuarkyLab SSH endpoint) resolves to Cloudflare's edge. There is **no origin server on a public IP of ours**; traffic reaches QuarkyLab through the outbound tunnel. Today the endpoint is gated by SSH keys only. Once Access is on (planned, LKN-007), requests will be challenged at Cloudflare's edge before they reach QuarkyLab. SSH stays end-to-end encrypted (SSH's own crypto) inside the tunnel.
 
 ---
 
@@ -40,14 +40,14 @@ Outbound only: cloudflared connects to Cloudflare on 443/7844. No inbound rules 
 
 ## 2. Publish SSH through the tunnel
 In the tunnel's **Public Hostname** tab → Add a public hostname:
-- **Subdomain:** `quarkylab`  **Domain:** `kylemason.org`
+- **Subdomain and domain:** the QuarkyLab SSH hostname (kept in the private records)
 - **Service:** `SSH` → `localhost:22`
 
-Cloudflare auto-creates the `quarkylab.kylemason.org` CNAME → `<tunnel-uuid>.cfargotunnel.com`.
+Cloudflare auto-creates the CNAME for the SSH hostname, pointing to `<tunnel-uuid>.cfargotunnel.com`.
 
 ## 3. Gate it with an Access application
 Zero Trust → **Access → Applications → Add an application → Self-hosted**:
-- **Application domain:** `quarkylab.kylemason.org`
+- **Application domain:** the QuarkyLab SSH hostname (kept in the private records)
 - **Session duration:** e.g. 24h.
 - **Policy:** *Allow* - include the users. Options (pick one, easiest first):
   - **Emails** - list each student/researcher email, **or**

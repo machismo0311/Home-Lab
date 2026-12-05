@@ -16,8 +16,8 @@
 %------------------------------------------------------------------------------
 \newcommand{\LabName}{QuarkyLab}                       % cluster display name
 \newcommand{\LabHost}{quarkylab}                       % SSH alias (you define it in ~/.ssh/config)
-\newcommand{\AccessHost}{quarkylab.kylemason.org}      % Cloudflare-protected SSH hostname
-\newcommand{\AccessURL}{https://quarkylab.kylemason.org} % Cloudflare Access sign-in URL
+\newcommand{\AccessHost}{HOSTNAME-FROM-YOUR-ADMIN}      % SSH hostname your admin sends you
+\newcommand{\AccessURL}{https://ACCESS-URL-FROM-YOUR-ADMIN} % Placeholder only
 \newcommand{\ContactVia}{our shared Discord channel}   % how students reach the admin (help + key submission)
 \newcommand{\GPUName}{NVIDIA RTX 8000 (48\,GB)}        % the shared GPU
 \newcommand{\ShardMem}{6\,GB}                          % GPU memory per shard (hard cap)
@@ -302,7 +302,7 @@ The login node is a shared front desk, not a workbench. \textbf{Do not run heavy
 \midrule
 \code{Permission denied (publickey)} & Your key is not added yet, or you used the wrong username. Confirm with your administrator; check you typed \code{studentNN} correctly. \\
 \code{cloudflared: command not found} & The helper is not installed or not on your \code{PATH} --- re-check the install in Step~2. \\
-Connection hangs or won't start & Check the \code{\textasciitilde/.ssh/config} block from Step~2 is present and \code{quarkylab.kylemason.org} resolves, then retry. \\
+Connection hangs or won't start & Check the \code{\textasciitilde/.ssh/config} block from Step~2 is present and the SSH hostname your admin sent you resolves, then retry. \\
 Asked for a \emph{password} & Password login is off. You must connect with your SSH key; re-check Step~1. \\
 \bottomrule
 \end{tabularx}

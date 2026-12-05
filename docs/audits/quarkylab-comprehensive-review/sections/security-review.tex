@@ -11,7 +11,7 @@ VLAN 1 to VLAN 20 with factory credentials rotated, and an egress clamp (applied
 2026-07-17) prevents a compromised BMC from reaching VLAN 1, VLAN 30, or the internet. A single
 surgical rule blocks VLAN 30 to VLAN 1 except a narrow Prometheus scrape. IoT, VoIP, Guest, and
 Lab are isolated with a DNS pinhole so they keep ad-blocking without lateral reach. All eight
-deny rules log to Loki and Wazuh. There is a single inbound forward (WAN 443 to NPM); there are no other Internet-exposed services. As of \mbox{2026-12-05}, no critical, Internet-exploitable exposure was identified; the OPNsense edge drops unsolicited IPv4 packets carrying IP options (\mbox{CVE-2026-98432} path), and internal hosts remain on a vulnerable kernel pending the LKN-010 rollout. The VLAN 1 egress lockdown is
+deny rules log to Loki and Wazuh. Two Internet-reachable services as of \mbox{2026-12-05}: a single inbound forward (WAN 443 to NPM) that publishes the VPN control plane, and one outbound Cloudflare Tunnel that carries SSH to the QuarkyLab research node, gated by SSH keys only. An identity gate (Cloudflare Access) in front of the SSH endpoint is planned and tracked as LKN-007. No other Internet-exposed services were identified in the records. As of \mbox{2026-12-05}, no critical, Internet-exploitable exposure was identified; the OPNsense edge drops unsolicited IPv4 packets carrying IP options (\mbox{CVE-2026-98432} path), and internal hosts remain on a vulnerable kernel pending the LKN-010 rollout. The VLAN 1 egress lockdown is
 deliberately deferred as disproportionate gold-plating, which this review respects and does not
 recommend enforcing without the documented prerequisites.
 
@@ -78,10 +78,10 @@ DETECT-01b/c/d & Info & Guest SIEM, adversary alerts, 2nd channel & Open\\
 \end{longtable}}
 
 \begin{callout}[title=Positive controls]
-Single inbound forward (WAN 443 to NPM); no other Internet-exposed services; L3 segmentation with default-deny and deny-logging; applied BMC egress
+L3 segmentation with default-deny and deny-logging; applied BMC egress
 clamp; authenticated cluster heartbeat; unprivileged containers; least-privilege API tokens for
 the dashboard and monitor; grade-A TLS; a working SIEM with dead-man alerts; an age-encrypted
 break-glass credential path independent of the cluster. As of \mbox{2026-12-05}, no critical, Internet-exploitable exposure was identified; the OPNsense edge drops unsolicited IPv4 packets carrying IP options (\mbox{CVE-2026-98432} path), and internal hosts remain on a vulnerable kernel pending the LKN-010 rollout. For a single-operator home lab this is a
 strong, coherent posture. The material gaps are enforcement of the hardening role, rotation of
-the at-rest workstation credentials, and detection coverage of guests and the network edge.
+the at-rest workstation credentials, and detection coverage of guests and the network edge. One more is open: the key-gated SSH tunnel to the research node has no identity gate yet (Cloudflare Access is planned).
 \end{callout}
