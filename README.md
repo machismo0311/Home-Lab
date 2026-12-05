@@ -105,7 +105,7 @@ The same RTX 8000 is shared with **~15 university computer-science students per 
 - **~127 TB raw ZFS storage** across the fleet · ~56 drives under health monitoring
 - **On-prem 72-billion-parameter LLM** + RAG over the full documentation base
 - **Multi-tenant GPU** - 20 student + 6 researcher seats, hard per-tenant VRAM caps + preemption
-- **Production ops** - HA DNS, tested PBS backups, Grafana→Discord alerting, Wazuh SIEM on all nodes, RKE2 Kubernetes, self-hosted Headscale VPN, Juniper EX3400 + 7-VLAN segmentation, 10 GbE fabric, CI/CD
+- **Production ops** - HA DNS, scheduled and freshness-verified PBS backups (restore testing pending), Grafana to Discord alerting, Wazuh SIEM on all nodes, RKE2 Kubernetes, self-hosted Headscale VPN, Juniper EX3400 + 7-VLAN segmentation, 10 GbE fabric, CI/CD
 
 > **Network as code:** [`netlab/`](netlab/) boots a virtual FRR/OSPF network and **tests real reachability in CI** on every push; [`topology/`](topology/) **generates the network diagram from a source-of-truth inventory** - CI fails the build if the picture drifts from the truth.
 
@@ -117,7 +117,7 @@ I'm a U.S. Marine Corps infantry veteran and, afterwards, an EMS helicopter inst
 
 - **FOQA (Flight Operational Quality Assurance) → observability:** as Senior FOQA Officer I analyzed fleet-scale flight-data telemetry for exceedances and anomalies, traced findings to root cause, and fed every finding into a non-punitive corrective-action loop. NETFRAME applies the same practice with Prometheus, Grafana, Loki, and Wazuh: instrument everything, detect deviations, fix the system rather than the person
 - **Instructor-pilot checklists → runbooks & change control:** every buildout and incident is written up as a repeatable procedure, with formal RCAs
-- **Mission-critical systems → reliability engineering:** HA DNS, redundant firewalling, tested backups, tenant isolation, and blast-radius analysis
+- **Mission-critical systems - reliability engineering:** HA DNS, redundant firewalling, scheduled and freshness-verified backups (restore testing pending), tenant isolation, and blast-radius analysis
 
 ---
 
@@ -148,7 +148,7 @@ QuarkyLab's single RTX 8000 is safely shared between live research and a classro
 - **Apptainer** containers per job - `--network=none`, private home + scratch, read-only shared data, RAM-bounded; `cgroup ConstrainDevices=yes` denies `/dev/nvidia*` to any job without a GPU grant. Students are batch-only (`sbatch`); uncontained interactive jobs are rejected.
 - **Research priority** - the `research` partition (`PriorityTier=100`) **preempts + requeues** student jobs (`PreemptMode=REQUEUE`) so a researcher can claim the whole card on demand; students auto-restart after.
 - **Fairness** - multifactor priority + fairshare so the queue favors students who've used the GPU least.
-- **Access** - key-only SSH over a Cloudflare Tunnel (`quarkylab.kylemason.org`); no VPN, no inbound ports, server IP hidden. Onboarding is scripted per-roster with a hardened key-install helper and a published LaTeX student guide.
+- **Access** - key-only SSH over a Cloudflare Tunnel (`quarkylab.kylemason.org`); no VPN, no inbound ports, server IP hidden. Onboarding is manual: a student or researcher sends a public key, an operator installs it onto a numbered studentNN or researcherNN account with a key-install helper (keys for named accounts the helper does not accept are installed by hand), and the person then follows the published LaTeX lab guide.
 
 
 ---
