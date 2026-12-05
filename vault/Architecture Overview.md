@@ -10,7 +10,7 @@
 ---
 
 ## 🧭 At a glance
-NetFRAME is a 7-node Proxmox cluster (**km-cluster**) in a 42U rack, running production-style services behind an OPNsense firewall with full VLAN segmentation. It serves three workloads: DUNE physics research compute, multi-tenant CS-student AI/ML (SLURM and GPU sharing), and a self-hosted LLM platform. It also runs standard self-hosted services for DNS, monitoring, VPN, backup, and media. Operating practices follow production norms: config-as-code where it counts, monitoring with alerting, DR-tested backups, and versioned runbooks.
+NetFRAME is a 7-node Proxmox cluster (**km-cluster**) in a 42U rack, running production-style services behind an OPNsense firewall with full VLAN segmentation. It serves three workloads: DUNE physics research compute, multi-tenant CS-student AI/ML (SLURM and GPU sharing), and a self-hosted LLM platform. It also runs standard self-hosted services for DNS, monitoring, VPN, backup, and media. Operating practices follow production norms: config-as-code where it counts, monitoring with alerting, scheduled and freshness-verified backups (restore testing is pending), and versioned runbooks.
 
 ## 🗺️ Topology
 
@@ -36,7 +36,7 @@ flowchart TB
 - **Secrets in Vaultwarden, never hardcoded.** Enforced with pre-commit secret scanning.
 - **Defense in depth.** VLAN segmentation, out-of-band and BMC isolation on VLAN 20, an internal CA (step-ca), and a SIEM (Wazuh).
 - **Observability first.** Every node is scraped. Alerting goes to Discord, including dead-man's-switch watchdogs.
-- **Resilience by layer.** DNS HA, Kubernetes control-plane HA, and DR-tested backups. Single points of failure are tracked and retired deliberately. See [[High Availability/High Availability MOC]].
+- **Resilience by layer.** DNS HA, Kubernetes control-plane HA, and scheduled, freshness-verified backups (restore testing is pending). Single points of failure are tracked and retired deliberately. See [[High Availability/High Availability MOC]].
 - **Honest about state.** Docs are grounded in verified reality, and open gaps are named rather than hidden.
 
 ## 🧱 The layers
