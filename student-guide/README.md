@@ -1,7 +1,7 @@
 # QuarkyLab User Guides (LaTeX)
 
 Professional, step-by-step onboarding guides for the QuarkyLab GPU cluster.
-Remote access is via **Cloudflare Tunnel** (`quarkylab.kylemason.org`) + per-account
+Remote access is via **Cloudflare Tunnel** + per-account
 SSH keys — there is **no VPN**; students and researchers install `cloudflared` and
 SSH through the tunnel. (Headscale is the internal admin mesh only and does not
 appear in these guides.)
@@ -34,7 +34,7 @@ Key variables (student guide):
 |---|---|---|
 | `\LabName` | Cluster display name | `QuarkyLab` |
 | `\LabHost` | SSH alias users define in `~/.ssh/config` | `quarkylab` |
-| `\AccessHost` | Cloudflare tunnel hostname | `quarkylab.kylemason.org` |
+| `\AccessHost` | Cloudflare tunnel hostname | `HOSTNAME-FROM-YOUR-ADMIN` |
 | `\ContactVia` | Where users send keys / get help | our shared Discord channel |
 | `\GPUName`, `\ShardMem`, `\MaxTime`, `\HomeQuota`, `\ScratchPurge` | Limits shown in tables | — |
 

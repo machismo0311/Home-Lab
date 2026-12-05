@@ -17,7 +17,7 @@ Admin / key requests / help: **contact Kyle on our shared Discord channel**
 3. `~/.ssh/config`:
    ```
    Host quarkylab
-       HostName quarkylab.kylemason.org
+       HostName HOSTNAME-FROM-YOUR-ADMIN
        ProxyCommand cloudflared access ssh --hostname %h
        IdentityFile ~/.ssh/id_ed25519
    ```

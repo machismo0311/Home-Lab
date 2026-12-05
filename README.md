@@ -148,7 +148,7 @@ QuarkyLab's single RTX 8000 is safely shared between live research and a classro
 - **Apptainer** containers per job - `--network=none`, private home + scratch, read-only shared data, RAM-bounded; `cgroup ConstrainDevices=yes` denies `/dev/nvidia*` to any job without a GPU grant. Students are batch-only (`sbatch`); uncontained interactive jobs are rejected.
 - **Research priority** - the `research` partition (`PriorityTier=100`) **preempts + requeues** student jobs (`PreemptMode=REQUEUE`) so a researcher can claim the whole card on demand; students auto-restart after.
 - **Fairness** - multifactor priority + fairshare so the queue favors students who've used the GPU least.
-- **Access** - key-only SSH over a Cloudflare Tunnel (`quarkylab.kylemason.org`); no VPN, no inbound ports, server IP hidden. Onboarding is manual: a student or researcher sends a public key, an operator installs it onto a numbered studentNN or researcherNN account with a key-install helper (keys for named accounts the helper does not accept are installed by hand), and the person then follows the published LaTeX lab guide.
+- **Access** - key-only SSH over an outbound Cloudflare Tunnel; no VPN, no inbound port forward, server IP hidden. The SSH endpoint is reachable from the Internet and gated by SSH keys only; Cloudflare Access is planned (LKN-007). Onboarding is manual: a student or researcher sends a public key, an operator installs it onto a numbered studentNN or researcherNN account with a key-install helper (keys for named accounts the helper does not accept are installed by hand), and the person then follows the published LaTeX lab guide.
 
 
 ---

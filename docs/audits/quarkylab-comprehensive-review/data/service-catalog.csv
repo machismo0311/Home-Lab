@@ -23,5 +23,5 @@ S-21,netframe-monitor,AI-ops collector/reporter,Jarvis,-,192.168.10.31,8808/8809
 S-22,Home Assistant,Home automation,pve5,VM110,192.168.10.60,8123,login,via NPM,internal,randy-pbs 03:30,none direct,onboot=1,running,HAOS 18.1; onboarding pending
 S-23,RKE2,Kubernetes HA control plane,pve3/4/5,VM201/202/203,192.168.10.51-53 (VIP .54),6443/9345,kubeconfig+SA,step-ca,no,randy-pbs 04:00 (VM-level),none native,onboot=1,running,Cilium+MetalLB .71-75; CPU-only; Randy bare-metal storage worker
 S-24,Private registry,Container registry,RKE2,-,registry.netframe.local,443,none (K8S-01),step-ca,no,in-cluster,cert-expiry alert,-,running,anonymous/single replica
-S-25,Cloudflare Tunnel,Student/researcher ingress,QuarkyLab,-,quarkylab.kylemason.org,-,SSH key,CF,yes (no inbound ports),-,researcher-alert timer,cloudflared,active,students reach GPU here (not Headscale)
+S-25,Cloudflare Tunnel,Student/researcher ingress,QuarkyLab,-,hostname withheld,-,SSH key,CF,yes (outbound tunnel; SSH keys only),-,researcher-alert timer,cloudflared,active,students reach GPU here (not Headscale)
 S-26,SLURM,GPU job scheduler,QuarkyLab,-,192.168.10.179,-,PAM+sacctmgr,-,no,-,quarkylab-metrics timer,systemd,active,gres/shard(8)+per-job MPS VRAM cap+apptainer isolation

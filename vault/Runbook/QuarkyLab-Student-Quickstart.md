@@ -26,7 +26,7 @@ cat ~/.ssh/id_ed25519.pub                        # send THIS line to the admin (
 **c) Add this to your SSH config** (`~/.ssh/config`; Windows: `%USERPROFILE%\.ssh\config` - create the file if needed):
 ```
 Host quarkylab
-    HostName quarkylab.kylemason.org
+    HostName HOSTNAME-FROM-YOUR-ADMIN
     ProxyCommand cloudflared access ssh --hostname %h
     IdentityFile ~/.ssh/id_ed25519
 ```
