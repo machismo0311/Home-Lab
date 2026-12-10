@@ -153,8 +153,8 @@ or if the report goes stale = a dead cron). Enforcement stays a deliberate manua
 cache` task is `changed_when: false` so a clean fleet reports `changed=0`, making
 real drift unambiguous.
 
-06:00 is after the nightly backups (LXC 02:00 / VM 03:00) and the 03:17
-opnsense backup, so the newest snapshot is well inside the 25h window. The
+06:00 follows the scheduled starts of nine of the ten daily vzdump jobs (02:00 to 05:30; the VM 202 stopgap job starts at 10:00) and the 03:17
+opnsense backup. If the previous runs succeeded, the newest snapshot is inside the 25h window (for VM 202 about 20 hours old at 06:00). The
 wrapper exits 0 when the *run* succeeds; the pass/fail verdict lives in the
 report's `overall` field (and the `generated` freshness stamp), not the exit
 code. Inspect with `tail ~/.config/netframe-backup-verify/run.log`.

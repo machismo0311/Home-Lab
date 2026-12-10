@@ -442,7 +442,7 @@ Grafana Unified Alerting posts to two Discord channels (infra + UPS). Rules cove
 \begin{tikzpicture}[node distance=7mm and 16mm]
   \node[small] (ow) {Open WebUI\\CT107 \textperiodcentered\ chat.netframe.local};
   \node[fw,below=of ow] (router) {llm\_router \textperiodcentered\ Jarvis :8000\\FastAPI (OpenAI-compatible)};
-  \node[node730,below left=10mm and 6mm of router] (ollama) {Ollama :11434\\2\texttimes\ RTX 6000\\qwen2.5:72b};
+  \node[node730,below left=10mm and 6mm of router] (ollama) {Ollama :11434\\2\texttimes\ RTX 6000\\flagship model};
   \node[stor,below=10mm of router] (rag) {RAG index\\vault \textperiodcentered\ 418 chunks\\nomic-embed-text};
   \node[net,below right=10mm and 6mm of router] (claude) {Claude API\\claude-opus-4-8\\escalation};
   \draw[lnk](ow)--(router);
@@ -468,8 +468,8 @@ The \texttt{"rag"} model grounds answers on the Home-Lab Obsidian vault (418 chu
 
 % ============================ 13. DATA FLOWS ============================
 \section{Data-Flow Walkthroughs}
-\textbf{A \textperiodcentered\ Grounded chat:} Browser $\to$ Pi-hole resolves \texttt{chat.netframe.local} $\to$ NPM \ip{.181} $\to$ Open WebUI \ip{.185} $\to$ \texttt{llm\_router} Jarvis \ip{.31:8000} (\texttt{rag}) $\to$ embed + cosine search vault $\to$ Ollama \texttt{qwen2.5:72b} tensor-split $\to$ cited answer.\\[2pt]
-\textbf{B \textperiodcentered\ Nightly backup:} \texttt{pvescheduler} $\to$ \texttt{vzdump} (02:00 CT / 03:00 VM) $\to$ PBS \ip{192.168.10.187:8007} (VLAN 1) $\to$ prune 7d+4w.\\[2pt]
+\textbf{A \textperiodcentered\ Grounded chat:} Browser $\to$ Pi-hole resolves \texttt{chat.netframe.local} $\to$ NPM \ip{.181} $\to$ Open WebUI \ip{.185} $\to$ \texttt{llm\_router} Jarvis \ip{.31:8000} (\texttt{rag}) $\to$ embed + cosine search vault $\to$ Ollama flagship model tensor-split $\to$ cited answer.\\[2pt]
+\textbf{B \textperiodcentered\ Nightly backup:} \texttt{pvescheduler} $\to$ \texttt{vzdump} (ten daily jobs, scheduled starts 02:00 through 10:00) $\to$ PBS \ip{192.168.10.187:8007} (VLAN 1) $\to$ prune 7d+4w (retention carried forward, not verified live).\\[2pt]
 \textbf{C \textperiodcentered\ Storage:} GPU nodes mount Randy NFS over \textbf{VLAN 30 10G} (\ip{.30.187}, \texttt{xe-0/2/0}); corosync stays on VLAN 1.\\[2pt]
 \textbf{D \textperiodcentered\ WAN failover:} ISP link drops $\to$ dpinger marks the primary gateway down $\to$ OPNsense gateway group shifts default egress to WAN2 (FirstNet 5G) $\to$ LAN and per-VLAN rules follow the group $\to$ failback when the ISP monitor recovers.\\[2pt]
 \textbf{E \textperiodcentered\ BMC access:} Ares tags VLAN 20 (\texttt{enp0s31f6.20}) $\to$ EX3400 \texttt{ge-0/0/30/32/44} $\to$ iDRAC \ip{192.168.20.20-22}.

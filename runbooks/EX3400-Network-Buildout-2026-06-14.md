@@ -199,7 +199,7 @@ DHCP DNS: OPNsense Unbound resolver (temporarily). Update to Pi-hole IP once Pi-
 | 192.168.10.1 | OPNsense | Gateway/router |
 | 192.168.10.50 | KM-EX3400 | Juniper switch (irb.0) |
 | 192.168.10.174 | SuperMicro CSE-219U | No hostname |
-| 192.168.10.193 | UniFi Switch 24 PRO | Management IP |
+| 192.168.10.176 | UniFi USW-24-250W | Management IP |
 | 192.168.10.199 | Ares | WiFi (wlp2s0) |
 | 192.168.10.200 | pve2 | Proxmox node (OPNsense host) |
 

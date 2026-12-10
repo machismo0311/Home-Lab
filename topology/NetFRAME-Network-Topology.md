@@ -204,16 +204,16 @@ Both are exposed by **NUT 2.8.1** on `pve3` (`MODE=netserver`, TCP `3493`) and s
 
 ### 4.4 MAC / OUI inventory (VLAN 1, live ARP)
 
-> Full addresses retained in this master; the public edition shows vendor OUI only. `bc:24:11:*` is the **Proxmox VE** locally-assigned prefix (auto-generated VM/CT vNICs).
+> Full MAC addresses are kept in the private master only; this public edition shows vendor OUI only. The **Proxmox VE** locally-assigned prefix (value not repeated here) marks auto-generated VM/CT vNICs.
 
 | IP | MAC | Vendor (OUI) | Identity |
 |---|---|---|---|
 | .1 | `(OUI only)` | Proxmox vNIC | OPNsense VM 100 (LAN gw) |
-| .2 | `(OUI only)` | Ubiquiti | UniFi USW-24 mgmt |
+| .2 | `(OUI only)` | Ubiquiti | UniFi Dream Router (UDR), wireless controller / AP |
 | .31 | `(OUI only)` | Dell | Jarvis (R730) |
 | .50 | `(OUI only)` | Juniper | EX3400 core |
 | .148 | `(OUI only)` | Proxmox vNIC | Homepage CT 106 |
-| .176 | `(OUI only)` | Ubiquiti | UniFi AP |
+| .176 | `(OUI only)` | Ubiquiti | UniFi USW-24-250W mgmt |
 | .177 | `(OUI only)` | Proxmox vNIC | Pi-hole (on pve1) |
 | .179 | `(OUI only)` | Dell | QuarkyLab (R730) |
 | .180 | `(OUI only)` | CyberPower | UPS A SNMP card |
@@ -241,7 +241,7 @@ FirstNet 5G hotspot ──────────┘   dual-WAN gateway group (
 ```
 
 - **OPNsense v25.1.12** (VM 100 on pve2) is the network **edge** and the authoritative LAN router/firewall/DHCP and inter-VLAN gateway. `onboot=1`.
-- **WAN1 (primary)** terminates the ISP public IP directly on `vtnet0` (single-NAT). **WAN2 (failover)** is a FirstNet 5G hotspot on `vtnet2` (`192.168.1.0/24`); an OPNsense gateway group fails over automatically (proven).
+- **WAN1 (primary)** terminates the ISP public IP directly on `vtnet0` (single-NAT). **WAN2 (failover)** is a FirstNet 5G hotspot on `vtnet2` (`192.168.1.0/24`); an OPNsense gateway group is meant to fail over automatically (WAN failover is still in progress; not yet confirmed reliable).
 - The **UDR** is now a wireless controller / AP on VLAN 1 (`192.168.10.2`), not the WAN edge.
 
 ### 5.2 Static IP registry — VLAN 1 (`192.168.10.0/24`)
@@ -249,7 +249,7 @@ FirstNet 5G hotspot ──────────┘   dual-WAN gateway group (
 | IP | Host | Role |
 |---|---|---|
 | .1 | OPNsense | LAN gateway / FW / DHCP (VM 100, pve2) |
-| .2 | UniFi USW-24 | Access switch mgmt |
+| .2 | UniFi Dream Router (UDR) | Wireless controller / AP on VLAN 1 |
 | .31 | **Jarvis** | R730 LLM node |
 | .50 | EX3400 | Core switch |
 | .100 | *(unused)* | Stale claim; Ares' wired leg carries no VLAN 1 address by design |
@@ -259,7 +259,7 @@ FirstNet 5G hotspot ──────────┘   dual-WAN gateway group (
 | .180 | UPS A SNMP | Middle Atlantic OL2200R card |
 | .181 | Nginx Proxy Manager | LXC 101 (pve3) |
 | .182 | Vaultwarden | LXC 102 (pve3) |
-| .183 | Grafana/Prometheus/Loki/InfluxDB/Scrutiny | LXC 103 (pve4) |
+| .183 | Grafana/Prometheus/Loki/InfluxDB/Scrutiny | LXC 103 (pve3) |
 | .184 | Wazuh SIEM | VM 104 (QuarkyLab) |
 | .185 | Open WebUI | LXC 107 (pve3) |
 | .186 | Headscale | LXC 105 (pve5) |
@@ -435,7 +435,23 @@ datastore (pool)
 
 ### 8.4 Backup — Proxmox Backup Server
 
-PBS **v4.2.2** on Randy (`https://192.168.10.187:8007`), ZFS-backed (36.7 T). LXCs 02:00 daily, VMs 03:00 daily, 7d + 4w retention. Nightly LXC job covers 101/102/103/105/106/107.
+PBS **v4.2.2** on Randy (`https://192.168.10.187:8007`), ZFS-backed (36.7 T). Retention 7d + 4w is carried forward from the earlier text and is not verified live. Ten daily vzdump jobs with scheduled starts from 02:00 through 10:00 (live list of 2026-12-05 below).
+
+Live cluster vzdump jobs (pve2 `/etc/pve/jobs.cfg`, LIVE 2026-12-05 21:40 EST; ten jobs, all target `randy-pbs` or `randy-pbs-10g`):
+
+| Start | Storage | Guests |
+|---|---|---|
+| 02:00 | randy-pbs | 101, 102, 103, 105, 106, 107, 108, 112 |
+| 02:30 | randy-pbs-10g | 210 |
+| 03:00 | randy-pbs | 100 |
+| 03:00 | randy-pbs-10g | 104 |
+| 03:30 | randy-pbs | 110 |
+| 04:00 | randy-pbs | 201, 203 |
+| 04:30 | randy-pbs-10g | 109 |
+| 05:00 | randy-pbs | 111 |
+| 05:30 | randy-pbs-10g | 113 |
+| 10:00 | randy-pbs | 202 (stopgap job) |
+
 
 > ⚠️ **History:** the VLAN 30 migration silently repointed PBS storage to `.30.187` (only reachable from VLAN-30 nodes), stalling all VLAN-1 node backups at 0 B from 2026-07-02. **Fixed 2026-07-06** — `randy-pbs` repointed to Randy's dual-homed VLAN-1 IP `192.168.10.187`. **Keep PBS storage on `.10.187`.** (finding **F-4**)
 
@@ -504,7 +520,7 @@ Open WebUI (CT107 .185, chat.netframe.local)
         │  OpenAI-compatible
         ▼
 llm_router.service  (Jarvis :8000, FastAPI)         models: "local" | "rag" | "claude-*"
-        ├─▶ Ollama (127.0.0.1:11434, 2× RTX 6000)  ── qwen2.5:72b (47 GB, tensor-split), qwen2.5:7b, nomic-embed-text
+        ├─▶ Ollama (127.0.0.1:11434, 2× RTX 6000)  ── flagship model (47 GB, tensor-split), qwen2.5:7b, nomic-embed-text
         ├─▶ RAG: nomic-embed-text + numpy cosine index over the Home-Lab vault (418 chunks) → [source] citations
         └─▶ Claude API fallback (claude-opus-4-8, adaptive thinking) on escalate:true / model=claude-* / local failure
                  (gated on ANTHROPIC_API_KEY in /etc/llm_router.env; unset ⇒ local-only)
@@ -513,7 +529,7 @@ llm_router.service  (Jarvis :8000, FastAPI)         models: "local" | "rag" | "c
 | Item | Detail |
 |---|---|
 | Inference engine | Ollama v0.31.1, GPU-backed (2× RTX 6000, 48 GB total) |
-| Flagship model | `qwen2.5:72b` (Q4 ~47 GB, tensor-split across both cards) |
+| Flagship model | flagship 72B model (Q4 ~47 GB, tensor-split across both cards) |
 | Context | `OLLAMA_NUM_CTX=8192` (72B Q4 barely fits 48 GB → minor CPU spill; 4096 = fully-GPU) |
 | Router | `llm_router.service` (systemd, `Home-Lab/scripts/llm_router/`) |
 | RAG rebuild | `rag_ingest.py` |
@@ -552,10 +568,10 @@ Findings F-03 (Prometheus/Loki localhost-only), F-05 (NPM `:81` Ares-only), OOB 
 2. NPM (CT 101) reverse-proxies to Open WebUI (CT 107, `.185:8080`).
 3. Open WebUI calls its OpenAI endpoint → `llm_router` on Jarvis `.31:8000` (`model:"rag"`).
 4. Router embeds the query (nomic-embed-text on Ollama), cosine-searches the 418-chunk vault index, injects `[source]` context.
-5. Ollama runs `qwen2.5:72b` tensor-split across both RTX 6000s → grounded answer with citations. (If `escalate:true`, router calls Claude Opus instead.)
+5. Ollama runs the flagship model tensor-split across both RTX 6000s → grounded answer with citations. (If `escalate:true`, router calls Claude Opus instead.)
 
 **B) Nightly backup**
-1. `pvescheduler` on each node triggers `vzdump` (02:00 CT / 03:00 VM).
+1. `pvescheduler` triggers the ten cluster vzdump jobs (scheduled starts from 02:00 through 10:00; see the table in section 8.4).
 2. Stream → PBS datastore on Randy `192.168.10.187:8007` (VLAN 1, dedup/ZFS).
 3. Retention prune 7d + 4w.
 

@@ -21,7 +21,7 @@ Back to the [platform overview](../README.md).
 | **pve5** | Cluster node / RKE2 CP | 192.168.10.203 | i5-7500T | 32 GB | - | 9.2.3 | 7.0.12-1 |
 
 †QuarkyLab: RTX 8000 48GB installed & verified 2026-07-01 (nvidia-smi reports 48GB on NVIDIA 550.163.01; driver-free Turing swap). Kernel pinned - NVIDIA 550.163.01 requires 6.14.11-9-pve.  
-‡Jarvis: **2× RTX 6000 installed & verified 2026-07-04** - 24GB each / 48GB total (driver 550.163.01, kernel 6.14.11-9-pve). Required a nouveau blacklist on first boot; fans managed by the `gpu-fan-control` daemon. Ollama GPU-backed, qwen2.5:72b pulled.  
+‡Jarvis: **2× RTX 6000 installed & verified 2026-07-04** - 24GB each / 48GB total (driver 550.163.01, kernel 6.14.11-9-pve). Required a nouveau blacklist on first boot; fans managed by the `gpu-fan-control` daemon. Ollama GPU-backed, flagship model pulled.  
 ◊Randy: RX 580 8GB is seated but **not yet powered** (pending a PCIe aux power cable), so the OS does not enumerate it - Jellyfin transcoding is currently CPU-only. Intended for display/transcode (ROCm), not compute.
 
 ---
@@ -121,7 +121,7 @@ flowchart TB
 
 | Service | Host | URL / Port | Notes |
 |---|---|---|---|
-| Proxmox Backup Server | Randy | `:8007` | v4.2.2, ZFS 36.7TB raw / ~23TB usable - daily backups 02:00/03:00 |
+| Proxmox Backup Server | Randy | `:8007` | v4.2.2, ZFS 36.7TB raw / ~23TB usable - ten daily vzdump jobs, scheduled starts 02:00 through 10:00 |
 | OPNsense | pve2 (VM 100) | `192.168.10.1` | v25.1.12 |
 | Pi-hole (primary) | pve1 (LXC, Mac Mini) | `192.168.10.177` | DNS filter - standalone node, NOT pve3 |
 | Pi-hole (secondary) | pve5 (CT 108) | `192.168.10.178` | DNS HA - mirror of .177 via nebula-sync; OPNsense DHCP hands out both (2026-07-10) |
@@ -131,7 +131,7 @@ flowchart TB
 | Vaultwarden | pve3 (LXC 102) | `http://192.168.10.182` | Active ✅ (healthy, onboot=1) |
 | Open WebUI | pve3 (LXC 107) | `http://chat.netframe.local` | ChatGPT-style UI → llm_router; models `local`/`rag` |
 | Jellyfin | Randy | `:8096` | v10.11.11; media on `/datastore/media` |
-| Ollama + Qwen2.5 72B | Jarvis | `llm.netframe.local` | v0.31.1, GPU-backed on 2× RTX 6000 (installed 2026-07-04); qwen2.5:72b tensor-split across both |
+| Ollama + Qwen2.5 72B | Jarvis | `llm.netframe.local` | v0.31.1, GPU-backed on 2× RTX 6000 (installed 2026-07-04); flagship model tensor-split across both |
 
 > Selected services - full container/service inventory (NPM, Grafana/Prometheus/Loki, Homepage, Scrutiny, llm_router, …) is in the vault.
 
@@ -139,7 +139,7 @@ flowchart TB
 
 ## LLM Infrastructure
 
-Jarvis runs **Ollama** serving **Qwen2.5 72B Q4_K_M** across **2× RTX 6000** (48GB VRAM total, 24GB each) - GPUs installed & verified 2026-07-04, qwen2.5:72b pulled (tensor-splits across both cards). Stack: kernel 6.14.11-9-pve, NVIDIA 550.163.01, models on the `tank/models` ZFS dataset (7.2TB pool, since 2026-07-08).
+Jarvis runs **Ollama** serving **Qwen2.5 72B Q4_K_M** across **2× RTX 6000** (48GB VRAM total, 24GB each) - GPUs installed & verified 2026-07-04, flagship model pulled (tensor-splits across both cards). Stack: kernel 6.14.11-9-pve, NVIDIA 550.163.01, models on the `tank/models` ZFS dataset (7.2TB pool, since 2026-07-08).
 
 A **FastAPI `llm_router.py`** (OpenAI-compatible) implements hybrid routing:
 - Default: local Ollama inference (Qwen2.5 72B)
