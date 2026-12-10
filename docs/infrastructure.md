@@ -29,7 +29,7 @@ Back to the [platform overview](../README.md).
 ## Network
 
 - **Juniper EX3400-48P** - enterprise fabric, JunOS 23.4R2-S7.4, IP `192.168.10.50`
-- **UniFi Switch 24 PRO (PoE+)** - consumer fabric (IoT, VoIP, guest)
+- **UniFi USW-24-250W (PoE+)** - consumer fabric (IoT, VoIP, guest)
 - **OPNsense 25.1.12** - VM 100 on pve2, handles routing/firewall/DHCP for all VLANs
 - **10G fabric** - Mellanox ConnectX-3 DAC links from Randy/QuarkyLab/Jarvis to EX3400 xe- ports
 

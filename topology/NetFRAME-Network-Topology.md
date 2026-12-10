@@ -204,7 +204,7 @@ Both are exposed by **NUT 2.8.1** on `pve3` (`MODE=netserver`, TCP `3493`) and s
 
 ### 4.4 MAC / OUI inventory (VLAN 1, live ARP)
 
-> Full MAC addresses are kept in the private master only; this public edition shows vendor OUI only. The **Proxmox VE** locally-assigned prefix (value not repeated here) marks auto-generated VM/CT vNICs.
+> Full MAC addresses are kept in the private master only; this public edition shows vendor OUI only. The **Proxmox VE** locally-assigned prefix shown in the table below marks auto-generated VM/CT vNICs.
 
 | IP | MAC | Vendor (OUI) | Identity |
 |---|---|---|---|
@@ -653,7 +653,7 @@ Findings F-03 (Prometheus/Loki localhost-only), F-05 (NPM `:81` Ares-only), OOB 
 | Host | Open ports | Identity |
 |---|---|---|
 | .1 OPNsense | 53, 80, 443 | Unbound DNS 1.23.1 + web GUI |
-| .2 UniFi USW-24 | 53, 80, 443, 8080, 8443 | dnsmasq + UniFi/nginx |
+| .2 UniFi Dream Router (UDR) | 53, 80, 443, 8080, 8443 | dnsmasq + UniFi/nginx |
 | .31 Jarvis | 22, 111, 3128, **8000**, 9100 | SSH · Proxmox · **llm_router** · node-exporter |
 | .50 EX3400 | 22, 830 | SSH + NETCONF |
 | .100/.199 Ares | 21, 22, 111, 139, 445, 2049, 9090 | FTP · Samba · NFS · Cockpit (workstation) |
