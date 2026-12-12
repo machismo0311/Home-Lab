@@ -242,7 +242,7 @@ Your administrator adds your key to the cluster. Until they confirm it is added,
 %==============================================================================
 \section{Step 2 --- Set up secure access}
 %==============================================================================
-\LabName{} is not exposed to the open internet. You reach it through a \textbf{Cloudflare Tunnel}: a small helper called \textbf{cloudflared} opens a secure, \emph{outbound} connection on your behalf, and your SSH key logs you in. There is no VPN to leave running --- just a one-time install and one addition to your SSH configuration.
+The SSH endpoint of \LabName{} is reachable from the Internet and is gated by SSH keys only. You reach it through a \textbf{Cloudflare Tunnel}: a small helper called \textbf{cloudflared} opens a secure, \emph{outbound} connection on your behalf, and your SSH key logs you in. There is no VPN to leave running, just a one-time install and one addition to your SSH configuration.
 
 \subsection{Install cloudflared}
 \osbadge{Windows (PowerShell)}

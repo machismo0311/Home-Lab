@@ -125,8 +125,8 @@ WAN uplinks & 2 (ISP + 5G) & UPS (split-bus) & 2 / \textasciitilde2220\,W \\
 \bottomrule
 \end{tabularx}
 
-\begin{note}[Edge model: single-NAT with dual-WAN failover]
-\textbf{OPNsense} (VM 100 on \texttt{pve2}) is the network edge. Its primary WAN sits \emph{directly} on the ISP public assignment (DHCP, a routable \texttt{/19}), so the lab is single-NAT, not double-NAT. A second WAN interface carries a \textbf{FirstNet 5G hotspot} (\ip{192.168.1.0/24}) as an automatic backup uplink via an OPNsense gateway group. OPNsense is also the LAN router / firewall / DHCP for \ip{192.168.10.0/24} and the inter-VLAN gateway. (v1.0 of this document described a UniFi Dream Router double-NAT edge; that was incorrect and is corrected here.)
+\begin{note}[Edge model: single-NAT with dual-WAN failover (failover still in progress; not yet confirmed reliable)]
+\textbf{OPNsense} (VM 100 on \texttt{pve2}) is the network edge. Its primary WAN sits \emph{directly} on the ISP public assignment (DHCP, a routable \texttt{/19}), so the lab is single-NAT, not double-NAT. A second WAN interface carries a \textbf{FirstNet 5G hotspot} (\ip{192.168.1.0/24}) as an automatic backup uplink via an OPNsense gateway group (WAN failover is still in progress; not yet confirmed reliable). OPNsense is also the LAN router / firewall / DHCP for \ip{192.168.10.0/24} and the inter-VLAN gateway. (v1.0 of this document described a UniFi Dream Router double-NAT edge; that was incorrect and is corrected here.)
 \end{note}
 
 % ============================ 2. TOPOLOGY DIAGRAM ============================
@@ -258,18 +258,18 @@ On this EX3400, \texttt{native-vlan-id} must be set at the \textbf{physical-inte
 \begin{tabularx}{\textwidth}{@{}l l l X@{}}
 \toprule Uplink & OPNsense iface & Addressing & Role \\ \midrule
 WAN (primary) & vtnet0 (nic0) & ISP DHCP, public /19 & Default route; direct ISP handoff (single-NAT) \\
-WAN2 (backup) & vtnet2 (nic2) & \ip{192.168.1.0/24} DHCP & FirstNet 5G MR7400 hotspot; gateway-group failover \\
+WAN2 (backup) & vtnet2 (nic2) & \ip{192.168.1.0/24} DHCP & FirstNet 5G MR7400 hotspot; gateway-group failover (still in progress; not yet confirmed reliable) \\
 \bottomrule
 \end{tabularx}
 \end{center}
-The public WAN address is withheld from this public edition. WAN2 failover is monitor-driven (dpinger against a far target), with LAN and per-VLAN internet rules pointed at the gateway group.
+The public WAN address is withheld from this public edition. WAN2 failover is monitor-driven (dpinger against a far target), with LAN and per-VLAN internet rules pointed at the gateway group. WAN failover is still in progress and not yet confirmed reliable.
 
 \subsection{Static IP registry (VLAN 1)}
 \begin{center}\footnotesize
 \begin{longtable}{@{}l l p{9.3cm}@{}}
 \toprule IP & Host & Role \\ \midrule \endhead
 \ip{.1} & OPNsense & LAN gateway / FW / DHCP / dual-WAN (VM100, pve2) \\
-\ip{.2} & UniFi USW-24 & Access switch mgmt \\
+\ip{.2} & UniFi Dream Router (UDR) & Wireless controller / AP on VLAN 1 \\
 \ip{.31} & Jarvis & R730 LLM node \\
 \ip{.50} & EX3400 & Core switch \\
 \ip{.51--.53} & rke2-cp1/2/3 & RKE2 control-plane VMs (201/202/203) \\
@@ -442,7 +442,7 @@ Grafana Unified Alerting posts to two Discord channels (infra + UPS). Rules cove
 \begin{tikzpicture}[node distance=7mm and 16mm]
   \node[small] (ow) {Open WebUI\\CT107 \textperiodcentered\ chat.netframe.local};
   \node[fw,below=of ow] (router) {llm\_router \textperiodcentered\ Jarvis :8000\\FastAPI (OpenAI-compatible)};
-  \node[node730,below left=10mm and 6mm of router] (ollama) {Ollama :11434\\2\texttimes\ RTX 6000\\qwen2.5:72b};
+  \node[node730,below left=10mm and 6mm of router] (ollama) {Ollama :11434\\2\texttimes\ RTX 6000\\flagship model};
   \node[stor,below=10mm of router] (rag) {RAG index\\vault \textperiodcentered\ 418 chunks\\nomic-embed-text};
   \node[net,below right=10mm and 6mm of router] (claude) {Claude API\\claude-opus-4-8\\escalation};
   \draw[lnk](ow)--(router);
@@ -468,10 +468,10 @@ The \texttt{"rag"} model grounds answers on the Home-Lab Obsidian vault (418 chu
 
 % ============================ 13. DATA FLOWS ============================
 \section{Data-Flow Walkthroughs}
-\textbf{A \textperiodcentered\ Grounded chat:} Browser $\to$ Pi-hole resolves \texttt{chat.netframe.local} $\to$ NPM \ip{.181} $\to$ Open WebUI \ip{.185} $\to$ \texttt{llm\_router} Jarvis \ip{.31:8000} (\texttt{rag}) $\to$ embed + cosine search vault $\to$ Ollama \texttt{qwen2.5:72b} tensor-split $\to$ cited answer.\\[2pt]
-\textbf{B \textperiodcentered\ Nightly backup:} \texttt{pvescheduler} $\to$ \texttt{vzdump} (02:00 CT / 03:00 VM) $\to$ PBS \ip{192.168.10.187:8007} (VLAN 1) $\to$ prune 7d+4w.\\[2pt]
+\textbf{A \textperiodcentered\ Grounded chat:} Browser $\to$ Pi-hole resolves \texttt{chat.netframe.local} $\to$ NPM \ip{.181} $\to$ Open WebUI \ip{.185} $\to$ \texttt{llm\_router} Jarvis \ip{.31:8000} (\texttt{rag}) $\to$ embed + cosine search vault $\to$ Ollama flagship model tensor-split $\to$ cited answer.\\[2pt]
+\textbf{B \textperiodcentered\ Nightly backup:} \texttt{pvescheduler} $\to$ \texttt{vzdump} (ten daily jobs, scheduled starts 02:00 through 10:00) $\to$ PBS \ip{192.168.10.187:8007} (VLAN 1) $\to$ prune 7d+4w (retention carried forward, not verified live).\\[2pt]
 \textbf{C \textperiodcentered\ Storage:} GPU nodes mount Randy NFS over \textbf{VLAN 30 10G} (\ip{.30.187}, \texttt{xe-0/2/0}); corosync stays on VLAN 1.\\[2pt]
-\textbf{D \textperiodcentered\ WAN failover:} ISP link drops $\to$ dpinger marks the primary gateway down $\to$ OPNsense gateway group shifts default egress to WAN2 (FirstNet 5G) $\to$ LAN and per-VLAN rules follow the group $\to$ failback when the ISP monitor recovers.\\[2pt]
+\textbf{D \textperiodcentered\ WAN failover:} ISP link drops $\to$ dpinger marks the primary gateway down $\to$ OPNsense gateway group shifts default egress to WAN2 (FirstNet 5G) $\to$ LAN and per-VLAN rules follow the group $\to$ failback when the ISP monitor recovers. WAN failover is still in progress and not yet confirmed reliable.\\[2pt]
 \textbf{E \textperiodcentered\ BMC access:} Ares tags VLAN 20 (\texttt{enp0s31f6.20}) $\to$ EX3400 \texttt{ge-0/0/30/32/44} $\to$ iDRAC \ip{192.168.20.20-22}.
 
 % ============================ 14. FINDINGS ============================
@@ -515,7 +515,7 @@ Corosync & Loss of quorum & 7 votes on stable VLAN-1 L2; quorum alerting \\
 \begin{longtable}{@{}l l p{9.3cm}@{}}
 \toprule Host & Open ports & Identity \\ \midrule \endhead
 \ip{.1} OPNsense & 53,80,443 & Unbound DNS + GUI + dual-WAN \\
-\ip{.2} UniFi USW & 53,80,443,8080,8443 & dnsmasq + UniFi \\
+\ip{.2} UniFi Dream Router (UDR) & 53,80,443,8080,8443 & dnsmasq + UniFi \\
 \ip{.31} Jarvis & 22,111,3128,\textbf{8000},9100 & SSH \textperiodcentered\ Proxmox \textperiodcentered\ llm\_router \textperiodcentered\ exporter \\
 \ip{.50} EX3400 & 22,830 & SSH + NETCONF \\
 \ip{.51--.53} rke2-cp1/2/3 & 22,6443,9345,10250 & RKE2 control plane / etcd \\

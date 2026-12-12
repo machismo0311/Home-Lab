@@ -268,7 +268,7 @@ pct exec 103 -- bash -c "kill -HUP \$(pgrep prometheus)"
 
 - [ ] 4th DAC cable for nic2 → xe-0/2/2 (second 10G port)
 - [x] Scrutiny web UI for visual drive health ✅ (live at 192.168.10.183:8080; collector on Randy)
-- [x] Backup schedules on all cluster nodes → randy-pbs ✅ (LXCs 02:00 / VMs 03:00 daily, 7d+4w)
+- [x] Backup schedules on all cluster nodes to randy-pbs (done): ten daily vzdump jobs with scheduled starts from 02:00 through 10:00, to randy-pbs or randy-pbs-10g; live job list of 2026-12-05. Retention 7d+4w is carried forward from the earlier text and is not verified live.
 - [ ] ~~Migrate Prometheus/Grafana/Loki from management G4 to Randy~~ — superseded: stack deployed on pve3 LXC 103 instead
 - [ ] DS4246 connection via LSI 9207-8e HBA
 - [ ] Jellyfin RX 580 ROCm transcoding — Jellyfin installed & live (v10.11.11); hardware transcode still pending RX 580 power cable

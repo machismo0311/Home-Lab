@@ -6,8 +6,8 @@
 # silently dropped the way the old user cron dropped it. See the .service header
 # and NF-INC-2026-07-22.
 #
-# 06:00 is deliberately after the nightly backups (LXC 02:00 / VM 03:00) and the
-# 03:17 OPNsense backup, so the newest snapshot is well inside the 25h window.
+# 06:00 deliberately follows the scheduled starts of nine of the ten daily vzdump jobs (02:00 to 05:30; the VM 202 stopgap job starts at 10:00) and the
+# 03:17 OPNsense backup. If the previous runs succeeded, the newest snapshot is inside the 25h window (VM 202 about 20 hours old at 06:00).
 
 [Unit]
 Description=Run NETFRAME backup-verify daily at 06:00 (Persistent: catches up after downtime)
