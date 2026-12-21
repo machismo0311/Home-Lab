@@ -9,7 +9,14 @@ correction is a patch, and removing or restructuring published material is a maj
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- docs/quarkylab-spring-2027-readiness/readiness-findings-and-plan-2026-12-18.md: QuarkyLab readiness findings 5, 6 and 7 and the first plan (draft r1, nothing run).
+- docs/quarkylab-spring-2027-readiness/pre-g4-evidence-and-gate-split-2026-12-20.md: read-only and offline evidence, and the split of G4 into two approval gates.
+- docs/quarkylab-spring-2027-readiness/g4a-data-mount-fix-2026-12-21.md: Gate G4-A, the fix for the failed /data mount.
+- docs/quarkylab-spring-2027-readiness/post-apply-gpu-and-slurm-validation-2026-12-21.md: post-apply GPU, CUDA and Slurm validation (Slurm leg unsealed).
+- docs/quarkylab-spring-2027-readiness/aar-spring-2027-readiness-2026-12-21.md: after-action report with verified timeline, lessons and open items.
+- docs/quarkylab-spring-2027-readiness/README.md: index of the five readiness documents.
 
 ## [1.0.0] - 2026-08-04
 
