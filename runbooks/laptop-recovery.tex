@@ -109,7 +109,7 @@
 \begin{document}
 
 \hypertarget{ares-laptop-disaster-recovery-runbook}{%
-\section{Ares Laptop --- Disaster Recovery
+\section{Ares Laptop - Disaster Recovery
 Runbook}\label{ares-laptop-disaster-recovery-runbook}}
 
 \textbf{Tags:} \#runbook \#disaster-recovery \#ares \#restic \#ops
@@ -120,25 +120,25 @@ The next hardware death should be fast and boring. This is the
 do-this-next-time procedure, ordered start to finish. It was written
 from the 2026-07 recovery of the old Ares (an \textasciitilde8-yr-old
 laptop that died mid-session with a motherboard power-delivery failure)
-onto a \textbf{Dell Latitude 3580} (service tag \texttt{5HWCNJ2}).
+onto a \textbf{Dell Latitude 3580}.
 
 Full narrative + evidence:
 \href{ares-recovery-context.md}{\texttt{ares-recovery-context.md}} (Part
-1 = claude.ai chat reconstruction; Part 1B = machine-history ground
+1 = reconstructed from web chat sessions; Part 1B = machine-history ground
 truth). The restic mechanism itself is also documented in
-\href{../vault/Runbook/Ares-Backup-Restore.md}{\texttt{../vault/Runbook/Ares-Backup-Restore.md}}
---- this runbook is the wider ``hardware is dead, rebuild everything''
+\href{../vault/Runbook/Ares-Backup-Restore.md}{\texttt{../vault/Runbook/Ares-Backup-Restore.md}};
+this runbook is the wider ``hardware is dead, rebuild everything''
 superset.
 
 \begin{quote}
 \textbf{Ares is only the admin box, not a cluster member.} When it dies
-the cluster keeps running --- DNS, Proxmox, OPNsense, backups all stay
+the cluster keeps running: DNS, Proxmox, OPNsense, backups all stay
 up. There is no production outage clock. Work the steps in order; don't
 rush hardware.
 \end{quote}
 
-\textbf{Key facts to keep this runbook accurate (verbatim --- do not
-paraphrase):}
+\textbf{Key facts to keep this runbook accurate (with publication
+redactions, do not paraphrase further):}
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
@@ -151,29 +151,28 @@ Value
 \end{minipage} \\
 \midrule
 \endhead
-Backup tool & \texttt{restic} (NOT PBS --- see §5) \\
-Repo & \texttt{sftp:randy:/mnt/bulk/backups/ares} (encrypted) \\
-Backup host & Randy --- \texttt{192.168.10.187}, \texttt{bulk} ZFS
+Backup tool & \texttt{restic} (NOT PBS, see §5) \\
+Repo & the restic repository on Randy's bulk pool, reached over
+\texttt{sftp:randy:} (encrypted) \\
+Backup host & Randy, \texttt{bulk} ZFS
 pool \\
-\texttt{randy} SSH alias & \texttt{root@192.168.10.187} (in
-\texttt{\textasciitilde{}/.ssh/config}) --- resolves to \textbf{root},
+\texttt{randy} SSH alias & root on Randy (in
+\texttt{\textasciitilde{}/.ssh/config}): resolves to \textbf{root},
 which is why SFTP can read the repo \\
-Repo dir perms & root-owned, mode \texttt{700} --- only root can read
+Repo dir perms & root-owned, mode \texttt{700}: only root can read
 it \\
 Passphrase (on-disk) &
-\texttt{\textasciitilde{}/.config/restic/ares-randy.pass} (mode 600) \\
-Passphrase (offsite) & Vaultwarden entry
-\texttt{Ares\ restic\ backup\ -\textgreater{}\ Randy\ (repo\ password)}
-(pve3 LXC 102) \\
-Hostname & \texttt{ares} --- \textbf{reuse it} (see §2) \\
-Ares IP & \texttt{ares.netframe.local} = \texttt{192.168.10.152} (Wi-Fi, mgmt VLAN 1, Kea reservation by MAC); wired \texttt{192.168.10.131} (Kea reservation by MAC). A replacement laptop has new MACs: update both reservations \\
+the passphrase file used by the backup script (mode 600) \\
+Passphrase (offsite) & the password manager on the core services node \\
+Hostname & \texttt{ares}: \textbf{reuse it} (see §2) \\
+Ares IP & \texttt{ares.netframe.local} (Wi-Fi, mgmt VLAN 1, Kea reservation by MAC); wired address (Kea reservation by MAC). A replacement laptop has new MACs: update both reservations \\
 \bottomrule
 \end{longtable}
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{pre-disaster-checklist-the-prevention-layer}{%
-\subsection{§0 --- Pre-disaster checklist (the prevention
+\subsection{§0 - Pre-disaster checklist (the prevention
 layer)}\label{pre-disaster-checklist-the-prevention-layer}}
 
 Do these while Ares is healthy. Each one directly collapses a step that
@@ -189,18 +188,19 @@ section in the document.
   Ansible vault key somewhere that survives the laptop dying: a phone
   password manager, a printed copy in a safe, or the salvaged NVMe in an
   enclosure (below). \emph{Why:} last time the passphrase lived only in
-  Vaultwarden, and reaching it needed a from-scratch nginx TLS proxy on
+  the password manager, and reaching it needed a from-scratch nginx TLS
+  proxy on
   a machine with nothing installed (§4). An offline copy collapses §4 to
   a copy-paste.
 \item[$\square$]
   \textbf{Keep a USB 3.2 NVMe M-key enclosure in the kit permanently}
-  (ORICO / UGREEN, \textasciitilde\$15--20). \emph{Why:} it is the
+  (ORICO / UGREEN, \textasciitilde\$15-20). \emph{Why:} it is the
   fastest path to the old drive's secrets and the ultimate fallback
   source of truth. The salvaged 970 EVO Plus is currently unreadable
   precisely because there's no enclosure on hand.
 \item[$\square$]
-  \textbf{The backup mechanism is documented and unambiguous:} restic at
-  \texttt{sftp:randy:/mnt/bulk/backups/ares}, repo dir is
+  \textbf{The backup mechanism is documented and unambiguous:} restic with
+  the restic repository on Randy's bulk pool, repo dir is
   \textbf{root-owned mode 700}, so restic must run \textbf{as root} (the
   \texttt{randy} alias already is root). It is \textbf{not PBS}. See §5.
   \emph{Why:} last time recovery started down the PBS /
@@ -221,44 +221,44 @@ section in the document.
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{confirm-the-backup-is-good-before-touching-hardware}{%
-\subsection{§1 --- Confirm the backup is good BEFORE touching
+\subsection{§1 - Confirm the backup is good BEFORE touching
 hardware}\label{confirm-the-backup-is-good-before-touching-hardware}}
 
 Prove you have a restorable, recent, intact snapshot \textbf{before}
 buying or wiping anything. If this step fails, fix the backup story
-first --- everything downstream assumes it.
+first: everything downstream assumes it.
 
 From any machine that can reach Randy and has the passphrase (this can
-be done before the new laptop even exists --- e.g.~from another box or a
+be done before the new laptop even exists, e.g.~from another box or a
 phone SSH client):
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{ssh}\NormalTok{ randy }\StringTok{\textquotesingle{}restic {-}r /mnt/bulk/backups/ares snapshots\textquotesingle{}}
+\FunctionTok{ssh}\NormalTok{ randy }\StringTok{\textquotesingle{}restic {-}r \textless{}restic{-}repo\textgreater{} snapshots\textquotesingle{}}
 \end{Highlighting}
 \end{Shaded}
 
 Lists every snapshot with ID + timestamp. Run \textbf{on Randy as root}
 (the \texttt{randy} alias is root, and the repo is root-only), so you
 avoid the SFTP permission trap entirely for a read-only check. Confirm
-the newest snapshot is recent --- the last real recovery found the
+the newest snapshot is recent: the last real recovery found the
 newest at \textbf{2026-07-17 04:03, 110.212 GiB}.
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{ssh}\NormalTok{ randy }\StringTok{\textquotesingle{}restic {-}r /mnt/bulk/backups/ares check\textquotesingle{}}
+\FunctionTok{ssh}\NormalTok{ randy }\StringTok{\textquotesingle{}restic {-}r \textless{}restic{-}repo\textgreater{} check\textquotesingle{}}
 \end{Highlighting}
 \end{Shaded}
 
 Verifies repo structure and metadata are intact (fast). This is
-\emph{not} a full data re-read --- for that,
+\emph{not} a full data re-read: for that,
 \texttt{restic\ check\ -\/-read-data} pulls back all \textasciitilde110
 GiB; skip it routinely (ZFS checksums on \texttt{bulk} already guard
 bit-rot) but consider it once before you delete any staging copy.
 
 \begin{quote}
 \textbf{Trap from last time:} don't judge freshness by reading the
-backup \emph{log} --- and especially not the log \emph{inside a restored
+backup \emph{log}, and especially not the log \emph{inside a restored
 copy}, which can be a mid-run snapshot that ends at ``backup starting''
 with no completion line. Trust \texttt{restic\ snapshots} against the
 \textbf{live} repo, not a log artifact.
@@ -272,10 +272,10 @@ abandoned lock left by the dead machine.
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{replacement-hardware-selection}{%
-\subsection{§2 --- Replacement hardware
+\subsection{§2 - Replacement hardware
 selection}\label{replacement-hardware-selection}}
 
-Check interfaces and RAM \textbf{before you buy or commit a drive} ---
+Check interfaces and RAM \textbf{before you buy or commit a drive}:
 the last stopgap laptop had two nasty surprises that a spec check would
 have caught.
 
@@ -286,10 +286,10 @@ service manual):}
 \tightlist
 \item[$\square$]
   \textbf{Drive interface: NVMe vs SATA, and is there an M.2 NVMe slot
-  at all?} The Latitude 3580 has \textbf{no M.2 NVMe slot} --- only a
+  at all?} The Latitude 3580 has \textbf{no M.2 NVMe slot}, only a
   2.5'' SATA bay + WLAN/WWAN. Its RWMDF caddy carries \textbf{M.2 SATA
   only}, not NVMe/PCIe. The salvaged 1TB 970 EVO Plus (NVMe) therefore
-  \textbf{cannot be used internally} --- a WD Black 2.5'' SATA drive
+  \textbf{cannot be used internally}; a WD Black 2.5'' SATA drive
   went in the bay instead. Confirm the slot type before planning to
   reuse any drive.
 \item[$\square$]
@@ -324,20 +324,20 @@ new box:
 \begin{Highlighting}[]
 \FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ ares}
 \FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ ares.netframe.local}
-\FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ 192.168.10.152}
-\FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ 192.168.10.131}
+\FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ \textless{}ares{-}wifi{-}ip\textgreater{}}
+\FunctionTok{ssh{-}keygen} \AttributeTok{{-}R}\NormalTok{ \textless{}ares{-}wired{-}ip\textgreater{}}
 \end{Highlighting}
 \end{Shaded}
 
 Removes the old fingerprint for the name and the IP from
 \texttt{known\_hosts}. (This exact class of stale-key failure once
-masqueraded as an ``auth failure'' against the EX3400 --- see
+masqueraded as an ``auth failure'' against the EX3400; see
 \texttt{EX3400-SSH-Auth-Failure-RCA.md}.)
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{install-debian}{%
-\subsection{§3 --- Install Debian}\label{install-debian}}
+\subsection{§3 - Install Debian}\label{install-debian}}
 
 Target: \textbf{Debian 13 Trixie + KDE Plasma 6} (better 7th-gen Intel
 firmware support than Debian 12).
@@ -351,20 +351,20 @@ sector and corrupts Debian's hybrid ISO; DD writes it byte-for-byte.
 Target \textbf{GPT / UEFI}.
 
 \textbf{Installer:} - At software selection, \textbf{UNCHECK GNOME,
-CHECK KDE Plasma} --- Debian defaults to GNOME and it's easy to blow
+CHECK KDE Plasma}: Debian defaults to GNOME and it's easy to blow
 past. - Set hostname \textbf{\texttt{ares}} (see §2).
 
 \hypertarget{uefi-secure-boot-grub-nvram-recovery-expect-this-on-dell}{%
-\subsubsection{§3.1 --- UEFI / Secure-Boot / GRUB-NVRAM recovery (expect
+\subsubsection{§3.1 - UEFI / Secure-Boot / GRUB-NVRAM recovery (expect
 this on
 Dell)}\label{uefi-secure-boot-grub-nvram-recovery-expect-this-on-dell}}
 
 GRUB installs fine but the machine boots to firmware with no
-\texttt{debian} entry --- the EFI files are on the ESP but the NVRAM
+\texttt{debian} entry: the EFI files are on the ESP but the NVRAM
 boot variable didn't stick (it clears when the USB is pulled and the
 firmware reshuffles boot order). Two fixes; the first is what worked.
 
-\textbf{Fix A --- add the boot entry by hand in firmware (what worked):}
+\textbf{Fix A - add the boot entry by hand in firmware (what worked):}
 - In the Dell firmware boot menu, add a boot option pointing at
 \texttt{\textbackslash{}EFI\textbackslash{}debian\textbackslash{}shimx64.efi}
 (fallback
@@ -374,7 +374,7 @@ order. - \textbf{Secure Boot:} Dell firmware can silently re-enable it
 after changes, and then shim refuses to load. Re-confirm \textbf{Secure
 Boot OFF} under \textbf{F2 → Boot Configuration}.
 
-\textbf{Fix B --- rescue mode (same install USB → Advanced → Rescue):}
+\textbf{Fix B - rescue mode (same install USB → Advanced → Rescue):}
 
 \begin{Shaded}
 \begin{Highlighting}[]
@@ -400,14 +400,14 @@ Deletes boot entry number \texttt{NNNN} (read the number from
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{retrieve-the-restic-passphrase}{%
-\subsection{§4 --- Retrieve the restic
+\subsection{§4 - Retrieve the restic
 passphrase}\label{retrieve-the-restic-passphrase}}
 
 You need the repo passphrase before you can restore (§5). Take the fast
-path if you prepared §0; the Vaultwarden path is the fallback only.
+path if you prepared §0; the password manager path is the fallback only.
 
 \hypertarget{fast-path-use-this-if-0-was-done}{%
-\subsubsection{§4.1 --- Fast path (use this if §0 was
+\subsubsection{§4.1 - Fast path (use this if §0 was
 done)}\label{fast-path-use-this-if-0-was-done}}
 
 \begin{itemize}
@@ -419,37 +419,27 @@ done)}\label{fast-path-use-this-if-0-was-done}}
   \textbf{Salvaged NVMe via enclosure:} put the old 970 EVO Plus in the
   USB NVMe enclosure, mount it read-only, and read the passphrase
   directly from
-  \texttt{\textasciitilde{}/.config/restic/ares-randy.pass} (the SSH
+  the passphrase file used by the backup script (the SSH
   keys and Ansible vault key are right there too). This makes the whole
-  Vaultwarden detour unnecessary.
+  password manager detour unnecessary.
 \end{itemize}
 
-\hypertarget{fallback-pull-it-from-vaultwarden}{%
-\subsubsection{§4.2 --- Fallback: pull it from
-Vaultwarden}\label{fallback-pull-it-from-vaultwarden}}
+\hypertarget{fallback-pull-it-from-the-password-manager}{%
+\subsubsection{§4.2 - Fallback: pull it from the password
+manager}\label{fallback-pull-it-from-the-password-manager}}
 
-Vaultwarden runs on pve3 (LXC 102) and survives Ares dying, but it needs
+The password manager runs on the core services node and survives Ares
+dying, but it needs
 HTTPS and can't be hit directly from a fresh laptop. Two ways in:
 
-\textbf{Option 1 --- read the secret straight out of the container over
-SSH} (fastest; skips the browser entirely). If the entry you need is
-stored as a container env var / file, \texttt{pct\ exec} into it from a
-Proxmox node:
+\textbf{Option 1 - cluster-side access over SSH} (skips the browser
+entirely). The procedure is deliberately not published here. During the
+last recovery it did not yield the restic passphrase by itself: the
+passphrase is a \emph{vault item}, so you may still need the web UI or a
+command line client to read the item.
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{ssh}\NormalTok{ root@192.168.10.201 }\StringTok{"pct exec 102 {-}{-} grep ADMIN\_TOKEN /etc/vaultwarden.env"}
-\end{Highlighting}
-\end{Shaded}
-
-\texttt{192.168.10.201} = pve3, \texttt{102} = the Vaultwarden LXC.
-(This exact command pulled the Vaultwarden admin token during the last
-recovery. The restic passphrase is a \emph{vault item}, not an env var,
-so this gets you the admin token / into the box --- you may still need
-the UI or \texttt{bw} CLI to read the item itself.)
-
-\textbf{Option 2 --- stand up a throwaway TLS proxy and use the web UI}
-(what was done last time). Vaultwarden speaks plain HTTP on
+\textbf{Option 2 - stand up a throwaway TLS proxy and use the web UI}
+(what was done last time). The password manager speaks plain HTTP on
 \texttt{:8080}; the browser wants HTTPS. Tunnel to it, then front it
 with a self-signed TLS proxy:
 
@@ -458,7 +448,7 @@ with a self-signed TLS proxy:
 \ExtensionTok{ss} \AttributeTok{{-}tlnp} \KeywordTok{|} \FunctionTok{grep} \AttributeTok{{-}E} \StringTok{\textquotesingle{}8080|8443\textquotesingle{}}          \CommentTok{\# confirm the tunnel/listener is up}
 \FunctionTok{sudo}\NormalTok{ apt install }\AttributeTok{{-}y}\NormalTok{ nginx openssl        }\CommentTok{\# neither is on a fresh box}
 \FunctionTok{sudo}\NormalTok{ openssl req }\AttributeTok{{-}x509} \AttributeTok{{-}newkey}\NormalTok{ rsa:2048 }\AttributeTok{{-}nodes} \AttributeTok{{-}days}\NormalTok{ 30 }\DataTypeTok{\textbackslash{}}
-  \AttributeTok{{-}keyout}\NormalTok{ /etc/ssl/private/vw.key }\AttributeTok{{-}out}\NormalTok{ /etc/ssl/certs/vw.crt }\AttributeTok{{-}subj} \StringTok{"/CN=localhost"}
+  \AttributeTok{{-}keyout}\NormalTok{ /etc/ssl/private/tls{-}proxy.key }\AttributeTok{{-}out}\NormalTok{ /etc/ssl/certs/tls{-}proxy.crt }\AttributeTok{{-}subj} \StringTok{"/CN=localhost"}
 \end{Highlighting}
 \end{Shaded}
 
@@ -476,37 +466,36 @@ load it:
 
 \texttt{nginx\ -t} checks the config before restart. Open
 \texttt{https://localhost:8443} in Firefox, accept the self-signed cert,
-log in, and copy the entry
-\textbf{\texttt{Ares\ restic\ backup\ -\textgreater{}\ Randy\ (repo\ password)}}.
+log in, and copy the restic passphrase.
 
 \begin{quote}
 \textbf{After recovery, close this gap for good (§0):} get the
 passphrase into an offline store so §4.2 never happens again. During the
-last recovery the restic entry was \emph{added} to Vaultwarden as
-remediation --- also keep a copy off-cluster.
+last recovery the restic entry was \emph{added} to the password manager as
+remediation; also keep a copy off-cluster.
 \end{quote}
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{restore-with-restic}{%
-\subsection{§5 --- Restore with restic}\label{restore-with-restic}}
+\subsection{§5 - Restore with restic}\label{restore-with-restic}}
 
 This is \textbf{restic}, not PBS. Do \textbf{not} reach for
 \texttt{proxmox-backup-client} / \texttt{.pxar} /
-\texttt{host/ares/\textless{}timestamp\textgreater{}} --- that path was
+\texttt{host/ares/\textless{}timestamp\textgreater{}}: that path was
 a dead end last time.
 
-\textbf{Repo reality:} \texttt{/mnt/bulk/backups/ares} on Randy is
+\textbf{Repo reality:} the restic repository on Randy's bulk pool is
 \textbf{root-owned, mode 700}. Only root can read it. The trick that
 makes this painless: the \texttt{randy} SSH alias in
-\texttt{\textasciitilde{}/.ssh/config} already points at
-\textbf{\texttt{root@192.168.10.187}}, so \texttt{sftp:randy:} is an
-SFTP session \emph{as root} and can read the repo --- you do
+\texttt{\textasciitilde{}/.ssh/config} already resolves to
+\textbf{root on Randy}, so \texttt{sftp:randy:} is an
+SFTP session \emph{as root} and can read the repo; you do
 \textbf{not} have to log into Randy and run restic there. (For a
 read-only \texttt{snapshots}/\texttt{check} it's still fine to run on
 Randy directly, as in §1.)
 
-\textbf{Step 1 --- get restic on the fresh box} (it won't be installed):
+\textbf{Step 1 - get restic on the fresh box} (it won't be installed):
 
 \begin{Shaded}
 \begin{Highlighting}[]
@@ -517,13 +506,13 @@ Randy directly, as in §1.)
 Installs the restic binary. (The healthy Ares also keeps a static binary
 at \texttt{\textasciitilde{}/.local/bin/restic}; either works.)
 
-\textbf{Step 2 --- point restic at the repo and unlock it:}
+\textbf{Step 2 - point restic at the repo and unlock it:}
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\BuiltInTok{export} \VariableTok{RESTIC\_REPOSITORY}\OperatorTok{=}\StringTok{"sftp:randy:/mnt/bulk/backups/ares"}
-\BuiltInTok{export} \VariableTok{RESTIC\_PASSWORD\_FILE}\OperatorTok{=}\NormalTok{\textasciitilde{}/.config/restic/ares{-}randy.pass   }\CommentTok{\# if you restored the file}
-\CommentTok{\# — or, with the passphrase from §4, avoid putting it in shell history:}
+\BuiltInTok{export} \VariableTok{RESTIC\_REPOSITORY}\OperatorTok{=}\StringTok{"sftp:randy:\textless{}restic{-}repo\textgreater{}"}
+\BuiltInTok{export} \VariableTok{RESTIC\_PASSWORD\_FILE}\OperatorTok{=}\StringTok{"\textless{}passphrase{-}file\textgreater{}"}\NormalTok{   }\CommentTok{\# if you restored the file}
+\CommentTok{\# or, with the passphrase from §4, avoid putting it in shell history:}
 \CommentTok{\# read {-}rs RESTIC\_PASSWORD; export RESTIC\_PASSWORD}
 \ExtensionTok{restic}\NormalTok{ snapshots}
 \end{Highlighting}
@@ -545,7 +534,7 @@ history. If you do inline it, scrub the line from
 \texttt{\textasciitilde{}/.bash\_history} afterward.
 \end{quote}
 
-\textbf{Step 3 --- restore to staging, NEVER straight onto live
+\textbf{Step 3 - restore to staging, NEVER straight onto live
 \texttt{/home}:}
 
 \begin{Shaded}
@@ -555,21 +544,22 @@ history. If you do inline it, scrub the line from
 \end{Shaded}
 
 Restores the newest snapshot into \texttt{\textasciitilde{}/restore} on
-the laptop (not onto live \texttt{/home}, which KDE has dotfiles open in
---- overwriting live is unpredictable). This runs from the laptop over
+the laptop (not onto live \texttt{/home}, which KDE has dotfiles open in;
+overwriting live is unpredictable). This runs from the laptop over
 SFTP-as-root and lands directly in the staging dir; no Randy-side
 staging or rsync is needed. To pull just one tree, add
-\texttt{-\/-include\ /home/machismo/Home-Lab}.
+\texttt{-\/-include\ \textasciitilde{}/Home-Lab}.
 
-\textbf{Step 4 --- inspect, then selectively reinstate.} With the old
-home sitting under \texttt{\textasciitilde{}/restore/home/machismo/},
-copy back what you need --- dotfiles, \texttt{\textasciitilde{}/.ssh/}
+\textbf{Step 4 - inspect, then selectively reinstate.} With the old
+home sitting under \texttt{\textasciitilde{}/restore/home/} (in the
+laptop account's directory),
+copy back what you need: dotfiles, \texttt{\textasciitilde{}/.ssh/}
 keys (check perms: \texttt{600} on private keys), the \texttt{Home-Lab}
 repo, \texttt{\textasciitilde{}/.config/restic/}, and the backup
 script/timer. Do it deliberately, not with a blind overwrite.
 
-\textbf{Step 5 --- repopulate excluded content.} Upstream git submodules
-(\texttt{claude-desktop-debian}, \texttt{pacextractor},
+\textbf{Step 5 - repopulate excluded content.} Upstream git submodules
+(a desktop packaging repo for the coding assistant, \texttt{pacextractor},
 \texttt{spreadtrum\_flash}, \texttt{CVE-2022-38694\_unlock\_bootloader})
 and caches/venvs were excluded from the backup to save space:
 
@@ -582,8 +572,8 @@ and caches/venvs were excluded from the backup to save space:
 Re-clones the excluded submodules from their own remotes. Rebuild Python
 venvs from their \texttt{requirements.txt} as needed.
 
-\textbf{Step 6 --- reinstate the backup tooling immediately} (this is
-what stopped backups last time --- the rebuild wiped restic,
+\textbf{Step 6 - reinstate the backup tooling immediately} (this is
+what stopped backups last time: the rebuild wiped restic,
 \texttt{ares-backup.sh}, \texttt{\textasciitilde{}/.config/restic/}, and
 all user timers, so \texttt{AresBackupStale} fired). Restore the
 \texttt{restic} binary to \texttt{\textasciitilde{}/.local/bin/},
@@ -611,22 +601,23 @@ everything is reinstated.
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\hypertarget{rebuild-the-toolchain-claude-code}{%
-\subsection{§6 --- Rebuild the toolchain (Claude
-Code)}\label{rebuild-the-toolchain-claude-code}}
+\hypertarget{rebuild-the-toolchain-coding-assistant-cli}{%
+\subsection{§6 - Rebuild the toolchain (coding assistant
+CLI)}\label{rebuild-the-toolchain-coding-assistant-cli}}
 
-Install Claude Code via the official installer:
+Install the coding assistant CLI via the official installer:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{curl} \AttributeTok{{-}fsSL}\NormalTok{ https://claude.ai/install.sh }\KeywordTok{|} \FunctionTok{bash}
+\ExtensionTok{curl} \AttributeTok{{-}fsSL}\NormalTok{ \textless{}official{-}installer{-}url\textgreater{} }\KeywordTok{|} \FunctionTok{bash}
 \end{Highlighting}
 \end{Shaded}
 
-Installs the \texttt{claude} CLI into
-\texttt{\textasciitilde{}/.local/bin} (last recovery landed v2.1.215).
+Installs the coding assistant CLI into
+\texttt{\textasciitilde{}/.local/bin}.
 
-\textbf{\texttt{claude:\ command\ not\ found} --- the PATH fix.}
+\textbf{\texttt{command\ not\ found} for the coding assistant CLI - the
+PATH fix.}
 \texttt{\textasciitilde{}/.local/bin} isn't on PATH for interactive
 non-login shells: the export lived only in
 \texttt{\textasciitilde{}/.profile} (login shells) and was missing from
@@ -637,28 +628,29 @@ Add it to \texttt{\textasciitilde{}/.bashrc}:
 \begin{Highlighting}[]
 \FunctionTok{grep} \AttributeTok{{-}n} \StringTok{\textquotesingle{}local/bin\textquotesingle{}}\NormalTok{ \textasciitilde{}/.bashrc \textasciitilde{}/.profile                       }\CommentTok{\# see what\textquotesingle{}s already there}
 \BuiltInTok{printf} \StringTok{\textquotesingle{}\textbackslash{}nexport PATH="$HOME/.local/bin:$PATH"\textbackslash{}n\textquotesingle{}} \OperatorTok{\textgreater{}\textgreater{}}\NormalTok{ \textasciitilde{}/.bashrc  }\CommentTok{\# append the export}
-\BuiltInTok{source}\NormalTok{ \textasciitilde{}/.bashrc }\KeywordTok{\&\&} \FunctionTok{which}\NormalTok{ claude }\KeywordTok{\&\&} \ExtensionTok{claude} \AttributeTok{{-}{-}version}           \CommentTok{\# confirm it resolves}
+\BuiltInTok{source}\NormalTok{ \textasciitilde{}/.bashrc }\KeywordTok{\&\&} \FunctionTok{which}\NormalTok{ \textless{}assistant{-}cli\textgreater{} }\KeywordTok{\&\&} \ExtensionTok{\textless{}assistant{-}cli\textgreater{}} \AttributeTok{{-}{-}version}  \CommentTok{\# confirm it resolves}
 \end{Highlighting}
 \end{Shaded}
 
 \texttt{grep} shows whether the export exists; \texttt{printf} appends
 it cleanly (preferred over \texttt{echo} for predictable newlines);
 \texttt{source} reloads the shell and the last two commands confirm
-\texttt{claude} is now found.
+the coding assistant CLI is now found.
 
 \begin{quote}
-\textbf{OPEN ISSUE --- Claude account (runbook can't fix this, only flag
-it):} on the last rebuild, Claude login landed in an \textbf{empty
-account with a payment prompt despite an active subscription} --- likely
+\textbf{OPEN ISSUE - coding assistant account (runbook can't fix this,
+only flag it):} on the last rebuild, the coding assistant login landed in
+an \textbf{empty
+account with a payment prompt despite an active subscription}, likely
 a duplicate account from a different auth method. The account ID is
-\textbf{not} usable as a CLI credential. Resolve it with Anthropic
-support at \textbf{support.claude.com}; there is no local workaround.
+\textbf{not} usable as a CLI credential. Resolve it with the vendor's
+support; there is no local workaround.
 \end{quote}
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{post-restore-verification-checklist}{%
-\subsection{§7 --- Post-restore verification
+\subsection{§7 - Post-restore verification
 checklist}\label{post-restore-verification-checklist}}
 
 Prove the rebuilt Ares is fully back in its admin/jump role. Work top to
@@ -667,26 +659,25 @@ bottom.
 \begin{itemize}
 \tightlist
 \item[$\square$]
-  \textbf{SSH keys intact:} \texttt{ls\ -l\ \textasciitilde{}/.ssh} ---
+  \textbf{SSH keys intact:} \texttt{ls\ -l\ \textasciitilde{}/.ssh}:
   private keys mode \texttt{600}; \texttt{randy}, \texttt{quarkylab},
   etc. aliases present in \texttt{\textasciitilde{}/.ssh/config}.
 \item[$\square$]
   \textbf{Reach Randy as root:}
   \texttt{ssh\ randy\ \textquotesingle{}hostname\ \&\&\ zpool\ list\textquotesingle{}}
-  --- confirms the alias, the key, and Randy's pools (\texttt{bulk},
+  confirms the alias, the key, and Randy's pools (\texttt{bulk},
   \texttt{datastore}) are healthy.
 \item[$\square$]
-  \textbf{SSH into each cluster node:} pve2 \texttt{.204}, pve3
-  \texttt{.201}, pve4 \texttt{.202}, pve5 \texttt{.203}, plus pve1
-  \texttt{.193}, QuarkyLab \texttt{.179}, Jarvis \texttt{.31}. Each
+  \textbf{SSH into each cluster node:} pve2, pve3, pve4, pve5, plus pve1,
+  QuarkyLab, Jarvis. Each
   should accept the key without a password.
 \item[$\square$]
   \textbf{Proxmox reachable:} open a node UI,
-  e.g.~\texttt{https://192.168.10.201:8006}.
+  e.g.~\texttt{https://pve3:8006}.
 \item[$\square$]
   \textbf{DNS resolves via Pi-hole:}
-  \texttt{dig\ @192.168.10.177\ kylemason.org\ +short} (primary) and
-  \texttt{@192.168.10.178} (secondary) both answer.
+  \texttt{dig\ @\textless{}primary-pi-hole\textgreater{}\ kylemason.org\ +short} (primary) and
+  \texttt{@\textless{}secondary-pi-hole\textgreater{}} (secondary) both answer.
 \item[$\square$]
   \textbf{Ansible sees the fleet (dry run, no changes):}
   \texttt{ansible\ all\ -m\ ping} then
@@ -700,7 +691,7 @@ bottom.
 \item[$\square$]
   \textbf{git working trees clean:}
   \texttt{git\ -C\ \textasciitilde{}/dotfiles\ status} and
-  \texttt{git\ -C\ \textasciitilde{}/Home-Lab\ status} --- restored, on
+  \texttt{git\ -C\ \textasciitilde{}/Home-Lab\ status}: restored, on
   the right branch, submodules initialised.
 \item[$\square$]
   \textbf{Secrets hygiene:} confirm the restic passphrase is in an
@@ -711,38 +702,38 @@ bottom.
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \hypertarget{appendix-lessons-that-shaped-this-runbook}{%
-\subsection{Appendix --- Lessons that shaped this
+\subsection{Appendix - Lessons that shaped this
 runbook}\label{appendix-lessons-that-shaped-this-runbook}}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  \textbf{Reuse the hostname} --- it kept
+  \textbf{Reuse the hostname}: it kept
   Ansible/DNS/DHCP/Headscale/scripts untouched.
 \item
-  \textbf{Keep the secrets offline} --- the single biggest avoidable
-  cost was the Vaultwarden-only passphrase and the from-scratch TLS
-  proxy to reach it.
+  \textbf{Keep the secrets offline}: the single biggest avoidable
+  cost was the passphrase held only in the password manager and the
+  from-scratch TLS proxy to reach it.
 \item
-  \textbf{Check the drive interface before buying/reusing} --- NVMe vs
+  \textbf{Check the drive interface before buying/reusing}: NVMe vs
   SATA, M.2 slot presence. The salvaged NVMe was dead-on-arrival for a
   SATA-only 3580.
 \item
-  \textbf{Keep a USB NVMe enclosure in the kit} --- the fallback source
+  \textbf{Keep a USB NVMe enclosure in the kit}: the fallback source
   of truth.
 \item
   \textbf{DVD ISO + Rufus DD} for offline-firmware laptops, and expect
   the Dell UEFI NVRAM / Secure-Boot boot-entry dance.
 \item
-  \textbf{It's restic, not PBS} ---
-  \texttt{sftp:randy:/mnt/bulk/backups/ares}, root-owned 700, run as
+  \textbf{It's restic, not PBS}:
+  the restic repository on Randy's bulk pool, root-owned 700, run as
   root. Enumerate ZFS pools before hunting for a repo.
 \item
-  \textbf{Verify snapshot freshness first, every time} --- against the
+  \textbf{Verify snapshot freshness first, every time}: against the
   live repo, not a log artifact.
 \item
-  \textbf{Restore to staging, inspect, then reinstate} --- never
+  \textbf{Restore to staging, inspect, then reinstate}: never
   straight onto live \texttt{/home}.
 \end{enumerate}
 
