@@ -17,6 +17,11 @@ correction is a patch, and removing or restructuring published material is a maj
 - docs/quarkylab-spring-2027-readiness/post-apply-gpu-and-slurm-validation-2026-12-21.md: post-apply GPU, CUDA and Slurm validation (Slurm leg unsealed).
 - docs/quarkylab-spring-2027-readiness/aar-spring-2027-readiness-2026-12-21.md: after-action report with verified timeline, lessons and open items.
 - docs/quarkylab-spring-2027-readiness/README.md: index of the five readiness documents.
+- docs/ares-ssd-replacement-2026-12/ares-disk-error-diagnosis-2026-12-19.md: read-only diagnosis of the Ares internal drive showing I/O errors, the stopped backup-route check and the operator-reported SMART read.
+- docs/ares-ssd-replacement-2026-12/ares-ssd-selection-and-clone-2026-12-20.md: selection of the PNY CS900 500 GB SATA SSD and the operator-reported ddrescue clone.
+- docs/ares-ssd-replacement-2026-12/ares-ssd-swap-and-first-boot-2026-12-21.md: operator-reported e2fsck check, internal swap, first boot and fstrim, with unverified items listed.
+- docs/ares-ssd-replacement-2026-12/aar-ares-ssd-replacement-2026-12-21.md: after-action report with timeline, verification levels, lessons and open items.
+- docs/ares-ssd-replacement-2026-12/README.md: index and scope of the Ares drive replacement documents.
 
 ## [1.0.0] - 2026-08-04
 
