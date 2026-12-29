@@ -16,7 +16,7 @@ Full-day buildout session. JunOS upgraded, VLAN infrastructure designed and comm
 | Switch | Role | VLANs Served |
 |---|---|---|
 | Juniper EX3400-48P | Enterprise fabric | Management (1), Trusted (20), Servers (30), Lab (70) |
-| UniFi Switch 24 PRO | Consumer fabric | IoT (40), VoIP (50), Guest (60) |
+| UniFi USW-24-250W | Consumer fabric | IoT (40), VoIP (50), Guest (60) |
 
 **Rationale:** EX3400 handles rack/server/management infrastructure. UniFi handles IoT, VoIP, and Guest where UniFi's application-aware management and PoE profiles are better suited. VLANs 40/50/60 are defined on the EX3400 trunk only (transit to reach OPNsense) — no access ports for those VLANs on the EX3400.
 
